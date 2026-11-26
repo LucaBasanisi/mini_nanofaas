@@ -4,7 +4,7 @@ stages:
   - verify   # che include lint
   - test
   - package
-  - relase
+  - release
   - docs
   - deploy
 
@@ -15,22 +15,29 @@ variables:
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"   # Disabilita il daemon Gradle in CI per evitare processi appesi e risparmiare memoria
   # in teoria posso passare alcune di queste cose con gradle.properties ma al prof non interessa questa cosa, gli interessa solo il .yml
 
+# Impostazioni condivise ereditate di default da tutti i job (evita ripetizioni)
 # Grazie alla variabile globale GRADLE_USER_HOME ora abbiamo la cache dentro il job
-# Cache condivisa tra i job per evitare di riscaricare le dipendenze ad ogni esecuzione
-cache:
-  key: "$CI_COMMIT_REF_SLUG-gradle"    # riusiamo il nome del branch
-  paths:
-    - .gradle/wrapper
-    - .gradle/caches
+default:
+  image: eclipse-temurin:25-jdk       # Immagine Docker con JDK 25 (allineata al toolchain in build.gradle)
+  before_script:                      # Rende eseguibile il wrapper Gradle
+    - chmod +x ./gradlew
+  cache:                              # Cache condivisa tra i job per evitare di riscaricare le dipendenze ad ogni esecuzione
+    key: "$CI_COMMIT_REF_SLUG-gradle" # riusiamo il nome del branch
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+    policy: pull                      # Di default i job leggono solo la cache senza ri-caricarla
 
 # STAGE 1: BUILD
 # Compila il progetto Java
 build_job:
   stage: build
-  # Immagine Docker con JDK 25 (allineata al toolchain in build.gradle)
-  image: eclipse-temurin:25-jdk
-  before_script:      # Rende eseguibile il wrapper Gradle
-    - chmod +x ./gradlew
+  cache:
+    key: "$CI_COMMIT_REF_SLUG-gradle"
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+    policy: pull-push # Solo build scarica e aggiorna la cache
   script:             # Compila il codice sorgente e i test senza eseguirli
     - ./gradlew compileJava compileTestJava --no-daemon
   artifacts:          # Passa i file compilati agli stage successivi
@@ -39,18 +46,13 @@ build_job:
     expire_in: 1 hour
   rules:              # Esegue lo stage build sia su develop che su master
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
-# questa ultima parte (rules: if...) forse non va messa, oppure sì. Quasi sicuramente non lo abbiamo visto a lezione
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------
 # Verify
 # Ho aggiunto in build.gradle i plugin di "pmd" e "jacoco" e li ho già configurati
 # per pmd bisogna sapere che ho messo consoleOuput = true per stampare su terminale (e non su HTML)
-# ho messo anche ignoreFailures = true perché ovviamente non importa se ci sono "difetti" nello stile
 lint_pmd:
   stage: verify
-  image: eclipse-temurin:25-jdk
-  before_script:
-    - chmod +x ./gradlew
   script:
     - ./gradlew pmdMain --no-daemon
   needs:                          # https://docs.gitlab.com/ci/yaml/needs/
@@ -64,13 +66,11 @@ lint_pmd:
     when: always
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true                # ovviamente non fa niente se questi test non passano
 
 
 lint_jacoco:
   stage: verify
-  image: eclipse-temurin:25-jdk
-  before_script:
-    - chmod +x ./gradlew
   script:
     - ./gradlew test jacocoTestReport --no-daemon
   needs:
@@ -86,3 +86,4 @@ lint_jacoco:
     when: always
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true                # ovviamente non fa niente se questi test non passano

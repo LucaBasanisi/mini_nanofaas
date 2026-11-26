@@ -40,26 +40,26 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: differenza tra analisi statica (qualità/bug senza eseguire il codice) e analisi dinamica (comportamento/coverage a runtime), e come farle girare **in parallelo** su GitLab CI.
 - **Analisi statica (in locale + CI)**:
-  - [ ] Introduzione teorica: cos'è l'analisi statica (PMD / Checkstyle / SpotBugs) e perché non richiede l'esecuzione del codice.
-  - [ ] Aggiungere il plugin scelto (es. `pmd`) in `build.gradle` e fare **Reload All Gradle Projects** in IntelliJ.
-  - [ ] Configurare il blocco del plugin in `build.gradle` (es. output su console e `ignoreFailures` per non bloccare subito sui warning).
-  - [ ] Testare il task in locale dal pannello **Gradle → Tasks → verification** (es. `pmdMain`) e aprire il report HTML in `build/reports/`.
-  - [ ] Aggiungere lo stage `verify` in `stages:` di `.gitlab-ci.yml`.
-  - [ ] Scrivere il job `verify_static_job` in `.gitlab-ci.yml` (`stage: verify`, `needs: ["build_job"]`, `artifacts` per i report, `rules` per `develop` e `master`).
+  - [x] Introduzione teorica: cos'è l'analisi statica (PMD / Checkstyle / SpotBugs) e perché non richiede l'esecuzione del codice.
+  - [x] Aggiungere il plugin scelto (es. `pmd`) in `build.gradle` e fare **Reload All Gradle Projects** in IntelliJ.
+  - [x] Configurare il blocco del plugin in `build.gradle` (es. output su console e `ignoreFailures` per non bloccare subito sui warning).
+  - [x] Testare il task in locale dal pannello **Gradle → Tasks → verification** (es. `pmdMain`) e aprire il report HTML in `build/reports/`.
+  - [x] Aggiungere lo stage `verify` in `stages:` di `.gitlab-ci.yml`.
+  - [x] Scrivere il job `verify_static_job` in `.gitlab-ci.yml` (`stage: verify`, `needs: ["build_job"]`, `artifacts` per i report, `rules` per `develop` e `master`).
 - **Analisi dinamica (in locale + CI)**:
-  - [ ] Introduzione teorica: cos'è l'analisi dinamica (es. JaCoCo code coverage) e perché richiede l'esecuzione dei test.
-  - [ ] Aggiungere il plugin `jacoco` in `build.gradle` e fare **Reload All Gradle Projects**.
-  - [ ] Configurare `jacocoTestReport` (report XML/HTML) e collegarlo a `test` (`finalizedBy`) in `build.gradle`.
-  - [ ] Testare in locale da **Gradle → Tasks → verification → jacocoTestReport** (oppure **Run with Coverage** in IntelliJ) e aprire il report HTML.
-  - [ ] Scrivere il job `verify_dynamic_job` in `.gitlab-ci.yml` (`stage: verify`, `needs: ["build_job"]`, `artifacts` per `build/reports/jacoco/`, `rules` per `develop` e `master`).
+  - [x] Introduzione teorica: cos'è l'analisi dinamica (es. JaCoCo code coverage) e perché richiede l'esecuzione dei test.
+  - [x] Aggiungere il plugin `jacoco` in `build.gradle` e fare **Reload All Gradle Projects**.
+  - [x] Configurare `jacocoTestReport` (report XML/HTML) e collegarlo a `test` (`finalizedBy`) in `build.gradle`.
+  - [x] Testare in locale da **Gradle → Tasks → verification → jacocoTestReport** (oppure **Run with Coverage** in IntelliJ) e aprire il report HTML.
+  - [x] Scrivere il job `verify_dynamic_job` in `.gitlab-ci.yml` (`stage: verify`, `needs: ["build_job"]`, `artifacts` per `build/reports/jacoco/`, `rules` per `develop` e `master`).
 - **Verifica su GitLab**:
-  - [ ] Fare **Commit & Push** su `develop` da IntelliJ.
-  - [ ] Aprire **Build → Pipelines** su GitLab e verificare graficamente che `verify_static_job` e `verify_dynamic_job` partano **in parallelo** nello stage `verify`.
+  - [x] Fare **Commit & Push** su `develop` da IntelliJ.
+  - [x] Aprire **Build → Pipelines** su GitLab e verificare graficamente che `verify_static_job` e `verify_dynamic_job` partano **in parallelo** nello stage `verify`.
 
 ### Fase 3 — Stage `test` (Unit / Integration Test)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: automatizzare l'esecuzione dei test in CI e integrare i risultati JUnit direttamente nell'interfaccia di GitLab.
-- [ ] Introduzione teorica: differenza tra test unitari/di integrazione, ruolo di JUnit Platform in Gradle e come GitLab legge i report XML.
+- [x] Introduzione teorica: differenza tra test unitari/di integrazione, ruolo di JUnit Platform in Gradle e come GitLab legge i report XML.
 - [ ] Eseguire e verificare tutti i test in locale in IntelliJ (tasto destro su `src/test` → **Run 'All Tests'** o **Gradle → Tasks → verification → test**).
 - [ ] Controllare dove Gradle salva i report XML (`build/test-results/test/TEST-*.xml`).
 - [ ] Aggiungere `test` in `stages:` di `.gitlab-ci.yml`.
