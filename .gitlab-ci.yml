@@ -1,4 +1,7 @@
 # Pipeline GitLab CI/CD per mini_nanofaas
+
+# Fare [skip ci] per saltare la pipeline
+
 stages:
   - build
   - verify   # che include lint
