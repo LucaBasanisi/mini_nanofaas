@@ -59,7 +59,7 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 ### Fase 3 — Stage `test` (Unit / Integration Test)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: automatizzare l'esecuzione dei test in CI e integrare i risultati JUnit direttamente nell'interfaccia di GitLab.
-- [x] Introduzione teorica: differenza tra test unitari/di integrazione, ruolo di JUnit Platform in Gradle e come GitLab legge i report XML.
+- [ ] Introduzione teorica: differenza tra test unitari/di integrazione, ruolo di JUnit Platform in Gradle e come GitLab legge i report XML.
 - [ ] Eseguire e verificare tutti i test in locale in IntelliJ (tasto destro su `src/test` → **Run 'All Tests'** o **Gradle → Tasks → verification → test**).
 - [ ] Controllare dove Gradle salva i report XML (`build/test-results/test/TEST-*.xml`).
 - [ ] Aggiungere `test` in `stages:` di `.gitlab-ci.yml`.
