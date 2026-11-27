@@ -88,7 +88,6 @@ lint_jacoco:
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
   allow_failure: true                # ovviamente non fa niente se questi test non passano
 
-
 unit_testing_job:
   stage: test
   script: ./gradlew test --tests "FunctionSpecTest" --no-daemon
