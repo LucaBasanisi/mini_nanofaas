@@ -1,5 +1,6 @@
 package com.example.mini_nanofaas;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.when;
  * funzione univoci e sul {@code DELETE} finale: se un test fallisce a metà, la riga residua resta in H2.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Tag("integration")
 class FunctionControllerIntegrationTest {
 
     @LocalServerPort
@@ -33,7 +35,7 @@ class FunctionControllerIntegrationTest {
     // Sostituisce LocalProvider nel contesto Spring: in POST /v1/functions viene bypassato
     // LocalProvider.deploy() -> inlineJavaExecutor.validateCompilation() (errori di compilazione
     // al deploy non sono coperti qui). I metodi boolean vanno stubbati a true per evitare HTTP 500.
-    @MockitoBean
+    @MockitoBean(name = "localProvider")
     private ProviderFunzione functionProvider;
 
     // Isola il percorso Docker/Swarm (http://fn-<name>:8080/invoke) per testare il routing HTTP senza container.
