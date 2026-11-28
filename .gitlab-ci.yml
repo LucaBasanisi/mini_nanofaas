@@ -15,7 +15,8 @@ stages:
 # vedere qua per spiegazioni # https://docs.gitlab.com/ci/variables/
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle" # Imposta la directory cache di Gradle dentro il progetto per poterla salvare tra i job
-  GRADLE_OPTS: "-Dorg.gradle.daemon=false"   # Disabilita il daemon Gradle in CI per evitare processi appesi e risparmiare memoria
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"   # Disabilita il daemon Gradle in CI per evitare processi appesi e risparmiare memoria
+  # inoltre caching=true permette di salvare tutte le classi compilate dentro la cache
   # in teoria posso passare alcune di queste cose con gradle.properties ma al prof non interessa questa cosa, gli interessa solo il .yml
 
 # Impostazioni condivise ereditate di default da tutti i job (evita ripetizioni)
@@ -29,8 +30,6 @@ default:
     paths:
       - .gradle/wrapper
       - .gradle/caches
-      - executionHistory/             # Gradle guarda la cronologia e gli hash e capisce se c'è già stata una compilazione oppure no
-      - fileHashes/
     policy: pull                      # Di default i job leggono solo la cache senza ri-caricarla
 
 # STAGE 1: BUILD
@@ -42,8 +41,6 @@ build_job:
     paths:
       - .gradle/wrapper
       - .gradle/caches
-      - executionHistory/             # Gradle guarda la cronologia e gli hash e capisce se c'è già stata una compilazione oppure no
-      - fileHashes/
     policy: pull-push # Solo build scarica e aggiorna la cache
   script:             # Compila il codice sorgente e i test senza eseguirli
     - ./gradlew compileJava compileTestJava --no-daemon
