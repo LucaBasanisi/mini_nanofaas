@@ -111,12 +111,30 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [x] Configurare `artifacts:paths: [public]`.
 - [x] Dopo il merge su `master`, verificare su GitLab in **Deploy → Pages** che il sito della documentazione sia raggiungibile.
 
-### Fase 7 — Stage `deploy` *(Opzionale)*
+
+### Fase 7 - Cose da fare
+- [ ] **Cambio di immagine Docker tra gli stage (`eclipse-temurin:25-jdk` vs `docker`/`kaniko`)**
+   - Negli stage `build`, `verify` e `test` il runner usa `eclipse-temurin:25-jdk` perché servono Java e Gradle per compilare e testare.
+   - Nello stage `release` serve invece uno strumento che sappia leggere il `Dockerfile` e fare `push` sul GitLab Container Registry (`docker` con `dind` oppure `kaniko`).
+   - Se i test falliscono prima, lo stage `release` non parte: si evita così di pubblicare immagini rotte.
+
+- [ ] **Doppia compilazione nel `Dockerfile` attuale**
+   - Il `Dockerfile` attuale è **multi-stage** e al suo interno esegue già `./gradlew bootJar --no-daemon -x test`.
+   - **Pro**: il `Dockerfile` è autosufficiente (funziona anche in locale con `docker build .`).
+   - **Contro**: in CI si compila Java due volte (prima nei job Gradle, poi di nuovo dentro `docker build`).
+   - **Da decidere**: tenere la doppia compilazione per semplicità oppure far sì che il `Dockerfile` (o un target dedicato) riusi direttamente il `.jar` prodotto da `package_job`.
+
+- [ ] **Quando pubblicare l'immagine Docker (`rules:`)**
+   - Su GitHub Actions (`docker-publish.yml`) la pubblicazione avveniva solo sui tag `v*.*.*` o con lancio manuale.
+   - **Da decidere** su GitLab: eseguire `release` ad ogni push/merge su `master` (come previsto dalla Fase 5), solo sui tag `v*`, oppure anche su `develop` con un tag dedicato (es. `:develop`) senza sovrascrivere `:latest`.
+
+
+### Fase 8 — Stage `deploy` *(Opzionale)*
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - [ ] Introduzione teorica: differenza tra Continuous Delivery (`release`) e Continuous Deployment (`deploy`) e gestione sicura di chiavi SSH nelle GitLab CI/CD Variables.
 - [ ] *(Opzionale)* Configurare il job `deploy_job` su `master` per collegarsi via SSH a una VM ed eseguire `docker pull` + `docker run` dell'immagine pubblicata nello stage `release`.
 
-### Fase 8 — Rifinitura, Parent-Child Pipelines, Commenti e Consegna
+### Fase 9 — Rifinitura, Parent-Child Pipelines, Commenti e Consegna
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - [ ] Fare **Merge** di `develop` su `master` (tramite **Merge Request** su GitLab) e verificare che la pipeline completa (`build` → `verify` → `test` → `package` → `release` → `docs`) su `master` diventi tutta verde.
 - [ ] **Refactoring a Parent-Child Pipelines** *(opzionale/consigliato per rendere esplicite le 2 pipeline su 2 branch)*:
@@ -131,22 +149,3 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
   - URL della repository GitLab (`2026_assignment2_{your_project_name}`).
 - [ ] Esportare `README.md` in **PDF** (da IntelliJ o da browser/VS Code/Pandoc) e controllare che formattazione e link siano leggibili.
 - [ ] Caricare il PDF su **eLearning** (un solo membro del gruppo per ciascuna delle 2 consegne previste).
-
----
-
-## Note e Decisioni Aperte (Fase 4–5)
-
-1. **Cambio di immagine Docker tra gli stage (`eclipse-temurin:25-jdk` vs `docker`/`kaniko`)**
-   - Negli stage `build`, `verify` e `test` il runner usa `eclipse-temurin:25-jdk` perché servono Java e Gradle per compilare e testare.
-   - Nello stage `release` serve invece uno strumento che sappia leggere il `Dockerfile` e fare `push` sul GitLab Container Registry (`docker` con `dind` oppure `kaniko`).
-   - Se i test falliscono prima, lo stage `release` non parte: si evita così di pubblicare immagini rotte.
-
-2. **Doppia compilazione nel `Dockerfile` attuale**
-   - Il `Dockerfile` attuale è **multi-stage** e al suo interno esegue già `./gradlew bootJar --no-daemon -x test`.
-   - **Pro**: il `Dockerfile` è autosufficiente (funziona anche in locale con `docker build .`).
-   - **Contro**: in CI si compila Java due volte (prima nei job Gradle, poi di nuovo dentro `docker build`).
-   - **Da decidere**: tenere la doppia compilazione per semplicità oppure far sì che il `Dockerfile` (o un target dedicato) riusi direttamente il `.jar` prodotto da `package_job`.
-
-3. **Quando pubblicare l'immagine Docker (`rules:`)**
-   - Su GitHub Actions (`docker-publish.yml`) la pubblicazione avveniva solo sui tag `v*.*.*` o con lancio manuale.
-   - **Da decidere** su GitLab: eseguire `release` ad ogni push/merge su `master` (come previsto dalla Fase 5), solo sui tag `v*`, oppure anche su `develop` con un tag dedicato (es. `:develop`) senza sovrascrivere `:latest`.
