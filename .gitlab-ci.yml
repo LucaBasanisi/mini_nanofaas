@@ -29,6 +29,8 @@ default:
     paths:
       - .gradle/wrapper
       - .gradle/caches
+      - executionHistory/             # Gradle guarda la cronologia e gli hash e capisce se c'è già stata una compilazione oppure no
+      - fileHashes/
     policy: pull                      # Di default i job leggono solo la cache senza ri-caricarla
 
 # STAGE 1: BUILD
@@ -40,6 +42,8 @@ build_job:
     paths:
       - .gradle/wrapper
       - .gradle/caches
+      - executionHistory/             # Gradle guarda la cronologia e gli hash e capisce se c'è già stata una compilazione oppure no
+      - fileHashes/
     policy: pull-push # Solo build scarica e aggiorna la cache
   script:             # Compila il codice sorgente e i test senza eseguirli
     - ./gradlew compileJava compileTestJava --no-daemon
