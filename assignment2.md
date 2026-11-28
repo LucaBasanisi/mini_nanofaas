@@ -90,13 +90,13 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 ### Fase 5 — Stage `release` (Docker Image & Container Registry)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: costruire un'immagine Docker usando il `Dockerfile` del progetto e pubblicarla sul **GitLab Container Registry**.
-- [ ] Introduzione teorica: cos'è un Container Registry, come funziona Docker-in-Docker (`dind`) vs Kaniko/Buildah su GitLab CI, e cosa sono le variabili automatiche `CI_REGISTRY`, `CI_REGISTRY_USER`, `CI_JOB_TOKEN`.
-- [ ] Ispezionare il `Dockerfile` esistente in IntelliJ per capire quali file si aspetta (es. il `.jar` prodotto nello stage `package`).
-- [ ] Aggiungere `release` in `stages:` di `.gitlab-ci.yml`.
-- [ ] Scrivere il job `release_job` in `.gitlab-ci.yml` (con `rules` solo su `master` e `needs: ["package_job"]`).
-- [ ] Configurare `docker login` verso `$CI_REGISTRY` usando `$CI_JOB_TOKEN`.
-- [ ] Configurare `docker build` e `docker push` dell'immagine taggata con `$CI_COMMIT_SHORT_SHA` e `latest`.
-- [ ] Dopo il merge su `master`, verificare su GitLab in **Deploy → Container Registry** che l'immagine sia stata pubblicata.
+- [x] Introduzione teorica: cos'è un Container Registry, come funziona Docker-in-Docker (`dind`) vs Kaniko/Buildah su GitLab CI, e cosa sono le variabili automatiche `CI_REGISTRY`, `CI_REGISTRY_USER`, `CI_JOB_TOKEN`.
+- [x] Ispezionare il `Dockerfile` esistente in IntelliJ per capire quali file si aspetta (es. il `.jar` prodotto nello stage `package`).
+- [x] Aggiungere `release` in `stages:` di `.gitlab-ci.yml`.
+- [x] Scrivere il job `release_job` in `.gitlab-ci.yml` (con `rules` solo su `master` e `needs: ["package_job"]`).
+- [x] Configurare `docker login` verso `$CI_REGISTRY` usando `$CI_JOB_TOKEN`.
+- [x] Configurare `docker build` e `docker push` dell'immagine taggata con `$CI_COMMIT_SHORT_SHA` e `latest`.
+- [x] Dopo il merge su `master`, verificare su GitLab in **Deploy → Container Registry** che l'immagine sia stata pubblicata.
 - [ ] Da risolvere questo problema: docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY" WARNING! Using --password via the CLI is insecure. Use --password-stdin.  WARNING! Your password will be stored unencrypted in /root/.docker/config.json. Configure a credential helper to remove this warning. See
   https://docs.docker.com/engine/reference/commandline/login/#credential-stores Login Succeeded
 

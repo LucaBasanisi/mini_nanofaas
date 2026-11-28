@@ -158,6 +158,17 @@ package_job:
 #  • $CI_REGISTRY_USER + $CI_JOB_TOKEN: credenziali temporanee generate automaticamente per quel singolo job (non devi mettere nessuna password nel .yml!).
 #  • $CI_COMMIT_SHORT_SHA: i primi 8 caratteri dell'hash del commit, usati per taggare l'immagine in modo univoco (oltre al tag latest).
 
+# • $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA (es. :a1b2c3d4) è un tag
+#  immutabile: resta legato per sempre a quel preciso commit. Ti serve per
+#  tracciabilità o per fare rollback a una versione precedente se l'ultima ha
+#  un bug.
+#  • $CI_REGISTRY_IMAGE:latest è un puntatore mobile che a ogni release su
+#  master viene spostato sull'ultima immagine costruita. Serve a chi vuole
+#  avviare/scaricare sempre l'ultima versione con un semplice docker pull
+#  registry.gitlab.com/.../2026_assignment2_teamrocket senza dover cercare ogni
+#  volta l'hash dell'ultimo commit.
+
+
 # Problema: default imposta image: eclipse-temurin:25-jdk, before_script: [chmod +x ./gradlew] e cache: Gradle.
 # In release_job non ti serve Gradle, quindi dovrai sovrascrivere con nuovi dati
 
@@ -171,7 +182,7 @@ relase_job:
     - docker:27-dind
   # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY"
+    - echo "$CI_JOB_TOKEN" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
     - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .   # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$CI_REGISTRY_IMAGE:latest"
