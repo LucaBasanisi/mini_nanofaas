@@ -97,6 +97,8 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [ ] Configurare `docker login` verso `$CI_REGISTRY` usando `$CI_JOB_TOKEN`.
 - [ ] Configurare `docker build` e `docker push` dell'immagine taggata con `$CI_COMMIT_SHORT_SHA` e `latest`.
 - [ ] Dopo il merge su `master`, verificare su GitLab in **Deploy → Container Registry** che l'immagine sia stata pubblicata.
+- [ ] Da risolvere questo problema: docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY" WARNING! Using --password via the CLI is insecure. Use --password-stdin.  WARNING! Your password will be stored unencrypted in /root/.docker/config.json. Configure a credential helper to remove this warning. See
+  https://docs.docker.com/engine/reference/commandline/login/#credential-stores Login Succeeded
 
 ### Fase 6 — Stage `docs` (Generazione e Pubblicazione Documentazione)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
