@@ -151,7 +151,7 @@ package_job:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------
-# Relase
+# Release
 #
 # • $CI_REGISTRY: indirizzo del registro (registry.gitlab.com).
 #  • $CI_REGISTRY_IMAGE: nome completo della tua immagine (es. registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket).
@@ -172,19 +172,13 @@ relase_job:
   # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
   script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY"
-    # gitlab mi dice di scrivere :
-    - docker build -t registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket .
-    - docker push registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket
-
-
-    # - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest".  # forse il punto alla fine non serve
-    # - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .    # il professore a lezione mostra solo questo comando
-    # - docker build -t "$CI_REGISTRY_IMAGE:latest" .                  # questo comando non viene mostrato a lezione
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
+    - # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
 
 
 
-    # - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
-    # - docker push "$CI_REGISTRY_IMAGE:latest"
   needs:
     - package_job
   rules:
