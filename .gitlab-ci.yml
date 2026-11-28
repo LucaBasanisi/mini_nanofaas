@@ -172,13 +172,9 @@ relase_job:
   # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
   script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY"
-    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
-    - # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .   # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$CI_REGISTRY_IMAGE:latest"
-
-
-
   needs:
     - package_job
   rules:
