@@ -190,3 +190,22 @@ relase_job:
     - package_job
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# Docs
+# lo chiamiamo pages perché così gitlab pages funziona
+pages:
+  stage: docs
+  # non devo solo generare javadoc, ma devo anche buttare tutto il contenuto dentro una cartella chiamata public
+  # altrimenti gitlab pages non funziona
+  script:
+    - ./gradlew javadoc --no-daemon
+    - mkdir -p public
+    - cp -r build/docs/javadoc/* public/
+  artifacts:
+    paths: [public]
+  # I file HTML di gitlab pages devono trovarsi in una cartella chiamata public/,
+  # dichiarata dentro artifacts: paths: [public].
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
