@@ -153,13 +153,10 @@ package_job:
 # ------------------------------------------------------------------------------------------------------------------------------------------------
 # Relase
 #
-#
-#  1. Docker-in-Docker (dind) — il più standard su GitLab.com:
-#      • Il job usa l'immagine docker:27 (che ha la CLI docker).
-#      • Aggiungi services: ["docker:27-dind"], che avvia un daemon Docker affiancato al job.
-#  2. Kaniko / Buildah — costruiscono immagini senza daemon Docker privilegiato (utili su
-#  cluster Kubernetes molto restrittivi, ma sui runner SaaS di GitLab.com dind funziona out-
-#  of-the-box).
+# • $CI_REGISTRY: indirizzo del registro (registry.gitlab.com).
+#  • $CI_REGISTRY_IMAGE: nome completo della tua immagine (es. registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket).
+#  • $CI_REGISTRY_USER + $CI_JOB_TOKEN: credenziali temporanee generate automaticamente per quel singolo job (non devi mettere nessuna password nel .yml!).
+#  • $CI_COMMIT_SHORT_SHA: i primi 8 caratteri dell'hash del commit, usati per taggare l'immagine in modo univoco (oltre al tag latest).
 
 # Problema: default imposta image: eclipse-temurin:25-jdk, before_script: [chmod +x ./gradlew] e cache: Gradle.
 # In release_job non ti serve Gradle, quindi dovrai sovrascrivere con nuovi dati
@@ -172,13 +169,22 @@ relase_job:
   image: docker:27
   services:
     - docker:27-dind
-
+  # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
   script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY"
+    # gitlab mi dice di scrivere :
+    - docker build -t registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket .
+    - docker push registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket
+
+
     # - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest".  # forse il punto alla fine non serve
-    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest"
-    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
-    - docker push "$CI_REGISTRY_IMAGE:latest"
+    # - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .    # il professore a lezione mostra solo questo comando
+    # - docker build -t "$CI_REGISTRY_IMAGE:latest" .                  # questo comando non viene mostrato a lezione
+
+
+
+    # - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    # - docker push "$CI_REGISTRY_IMAGE:latest"
   needs:
     - package_job
   rules:
