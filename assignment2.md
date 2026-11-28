@@ -70,15 +70,22 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 ### Fase 4 — Stage `package` (Creazione dell'Artefatto)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: generare il pacchetto eseguibile (`.jar` Spring Boot) pronto per la distribuzione, **solo** sul branch di rilascio (`master`).
-- [ ] Introduzione teorica: differenza tra `jar` standard e `bootJar` (fat/uber JAR di Spring Boot) e perché `package` gira solo su `master`.
-- [ ] Testare in locale da IntelliJ (**Gradle → Tasks → build → bootJar**) e verificare il `.jar` generato dentro `build/libs/`.
-- [ ] Aggiungere `package` in `stages:` di `.gitlab-ci.yml`.
-- [ ] Scrivere il job `package_job` in `.gitlab-ci.yml` (`./gradlew bootJar --no-daemon`).
-- [ ] **Sperimentare entrambi gli approcci con `needs:`**:
-  - [ ] Approccio 1: `needs: ["unit_testing_job", "integration_testing_job"]` (non scarica `build/` ma sfrutta la cache `.gradle` delle dipendenze).
-  - [ ] Approccio 2: `needs: ["build_job", "unit_testing_job", "integration_testing_job"]` (scarica anche `build/` da `build_job`) e confrontare i log/tempi di `compileJava` e `bootJar` su GitLab.
-- [ ] Salvare `build/libs/*.jar` in `artifacts:paths` per passarlo allo stage `release`.
-- [ ] Impostare `rules:` in modo che `package_job` giri **solo** su `master` (`$CI_COMMIT_BRANCH == "master"`).
+- [x] Introduzione teorica: differenza tra `jar` standard e `bootJar` (fat/uber JAR di Spring Boot) e perché `package` gira solo su `master`.
+- [x] Testare in locale da IntelliJ (**Gradle → Tasks → build → bootJar**) e verificare il `.jar` generato dentro `build/libs/`.
+- [x] Aggiungere `package` in `stages:` di `.gitlab-ci.yml`.
+- [x] Scrivere il job `package_job` in `.gitlab-ci.yml` (`./gradlew bootJar --no-daemon`).
+- [x] Salvare `build/libs/*.jar` in `artifacts:paths` per passarlo allo stage `release`.
+- [x] Impostare `rules:` in modo che `package_job` giri **solo** su `master` (`$CI_COMMIT_BRANCH == "master"`).
+
+### Fase 4.5 — Approfondimento: Gradle Cache, Build Cache (`FROM-CACHE`) e Artifacts
+> **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
+- **Cosa impariamo**: capire a fondo cosa passa tra un job GitLab e l'altro (GitLab `cache` vs `artifacts`), perché `UP-TO-DATE` richiede `executionHistory`/`fileHashes`/`buildOutputCleanup`, e come funziona la **Gradle Build Cache** (`--build-cache` → `FROM-CACHE`).
+- [x] Introduzione teorica: differenza tra GitLab `cache`, GitLab `artifacts`, Gradle incremental build (`UP-TO-DATE`) e Gradle Build Cache (`FROM-CACHE` dentro `.gradle/caches/build-cache-1/`).
+- [x] Esperimento 1: `package_job` con `needs: ["build_job", ...]` senza `executionHistory` → osservato `:compileJava` rieseguito (`4 actionable tasks: 4 executed`, ~3m05s totali).
+- [x] Esperimento 2: aggiunta di `.gradle/*/executionHistory` e `.gradle/*/fileHashes` in cache → tempo sceso (~2m30s), ma `:compileJava` ancora rieseguito per assenza di `buildOutputCleanup`.
+- [ ] Esperimento 3: attivare la **Gradle Build Cache** (`-Dorg.gradle.caching=true` in `GRADLE_OPTS` o `--build-cache`), ripulire i `cache: paths:` a `.gradle/wrapper` e `.gradle/caches`, e verificare nei log di `package_job` (e degli altri job) se `:compileJava` stampa `FROM-CACHE`.
+- [ ] *(Opzionale)* Usare `--info` su `./gradlew` per leggere il motivo esatto per cui Gradle riesegue o riusa dalla cache un task.
+- [ ] Confrontare i risultati (con e senza `build_job` nei `needs:` di `package_job`) e scegliere la configurazione definitiva.
 
 ### Fase 5 — Stage `release` (Docker Image & Container Registry)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.

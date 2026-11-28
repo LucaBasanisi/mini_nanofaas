@@ -44,10 +44,11 @@ build_job:
     policy: pull-push # Solo build scarica e aggiorna la cache
   script:             # Compila il codice sorgente e i test senza eseguirli
     - ./gradlew compileJava compileTestJava --no-daemon
-  artifacts:          # Passa i file compilati agli stage successivi
-    paths:
-      - build/        # cartella di output della compilazione di Gradle, ovviamente serve agli stage successivi
-    expire_in: 1 hour
+  # Con -Dorg.gradle.caching=true attivo:
+  #  • build_job compila compileJava e compileTestJava, salva i risultati dentro .gradle/caches/build-cache-1/ e carica in cache
+  #  • lint_pmd, lint_jacoco, unit_testing_job, integration_testing_job e package_job
+  #    recuperano tutti le classi già compilate direttamente dalla Build Cache (FROM-CACHE).
+  #  • Nessun job ha più bisogno di scaricare la cartella build/ come artifact da build_job.
   rules:              # Esegue lo stage build sia su develop che su master
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
 
@@ -136,13 +137,14 @@ integration_testing_job:
 package_job:
   stage: package
   script: ./gradlew bootJar --no-daemon
-  needs: [ "build_job", "unit_testing_job", "integration_testing_job" ]
-  # perché metto anche build_job? Perché needs mi scarica tutti gli artifacts e quindi non devo ricompilare nulla
-  # se non lo mettessi avrei solo la cache (grazie a default) ma non gli artefatti di build_job
+  needs: [ "unit_testing_job", "integration_testing_job" ]
+  # perché NON metto anche build_job? Perché needs mi scarica tutti gli artifacts e quindi non devo ricompilare nulla
+  # Ma tanto io uso GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
+  # quindi è già nella cache
   # ringraziamo gradle che è in grado di capire se le classi sono state già compilate (incremental build)
   artifacts:
     paths:
-    - build/libs/*.jar    # questa parte è da approfondire
+      - build/libs/*.jar    # Salva il fat JAR eseguibile per lo stage release.
     expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
