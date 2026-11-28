@@ -9,7 +9,6 @@ stages:
   - package
   - release
   - docs
-  - deploy
 
 # Variabili globali per ottimizzare Gradle in CI
 # vedere qua per spiegazioni # https://docs.gitlab.com/ci/variables/
@@ -125,6 +124,7 @@ integration_testing_job:
     expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -199,6 +199,7 @@ pages:
   stage: docs
   # non devo solo generare javadoc, ma devo anche buttare tutto il contenuto dentro una cartella chiamata public
   # altrimenti gitlab pages non funziona
+
   script:
     - ./gradlew javadoc --no-daemon
     - mkdir -p public
@@ -209,3 +210,5 @@ pages:
   # dichiarata dentro artifacts: paths: [public].
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
+      changes:
+        - src/**/*      # ora c'è una nuova documentazione solo se cambia il codice sorgente

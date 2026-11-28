@@ -97,19 +97,19 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [x] Configurare `docker login` verso `$CI_REGISTRY` usando `$CI_JOB_TOKEN`.
 - [x] Configurare `docker build` e `docker push` dell'immagine taggata con `$CI_COMMIT_SHORT_SHA` e `latest`.
 - [x] Dopo il merge su `master`, verificare su GitLab in **Deploy → Container Registry** che l'immagine sia stata pubblicata.
-- [ ] Da risolvere questo problema: docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY" WARNING! Using --password via the CLI is insecure. Use --password-stdin.  WARNING! Your password will be stored unencrypted in /root/.docker/config.json. Configure a credential helper to remove this warning. See
+- [x] Da risolvere questo problema: docker login -u "$CI_REGISTRY_USER" -p "$CI_JOB_TOKEN" "$CI_REGISTRY" WARNING! Using --password via the CLI is insecure. Use --password-stdin.  WARNING! Your password will be stored unencrypted in /root/.docker/config.json. Configure a credential helper to remove this warning. See
   https://docs.docker.com/engine/reference/commandline/login/#credential-stores Login Succeeded
 
 ### Fase 6 — Stage `docs` (Generazione e Pubblicazione Documentazione)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: generare documentazione automatica dal codice (Javadoc) e pubblicarla gratis su **GitLab Pages**.
-- [ ] Introduzione teorica: cos'è Javadoc, come funziona **GitLab Pages** e perché il job deve chiamarsi obbligatoriamente `pages` con output nella cartella `public/`.
-- [ ] Testare in locale in IntelliJ (**Gradle → Tasks → documentation → javadoc**) e controllare l'HTML generato in `build/docs/javadoc/`.
-- [ ] Aggiungere `docs` in `stages:` di `.gitlab-ci.yml`.
-- [ ] Scrivere il job `pages` in `.gitlab-ci.yml` (con `rules` solo su `master`).
-- [ ] Nello `script`, eseguire `./gradlew javadoc --no-daemon` e copiare `build/docs/javadoc/*` dentro `public/`.
-- [ ] Configurare `artifacts:paths: [public]`.
-- [ ] Dopo il merge su `master`, verificare su GitLab in **Deploy → Pages** che il sito della documentazione sia raggiungibile.
+- [x] Introduzione teorica: cos'è Javadoc, come funziona **GitLab Pages** e perché il job deve chiamarsi obbligatoriamente `pages` con output nella cartella `public/`.
+- [x] Testare in locale in IntelliJ (**Gradle → Tasks → documentation → javadoc**) e controllare l'HTML generato in `build/docs/javadoc/`.
+- [x] Aggiungere `docs` in `stages:` di `.gitlab-ci.yml`.
+- [x] Scrivere il job `pages` in `.gitlab-ci.yml` (con `rules` solo su `master`).
+- [x] Nello `script`, eseguire `./gradlew javadoc --no-daemon` e copiare `build/docs/javadoc/*` dentro `public/`.
+- [x] Configurare `artifacts:paths: [public]`.
+- [x] Dopo il merge su `master`, verificare su GitLab in **Deploy → Pages** che il sito della documentazione sia raggiungibile.
 
 ### Fase 7 — Stage `deploy` *(Opzionale)*
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
