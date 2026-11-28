@@ -74,6 +74,9 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [ ] Testare in locale da IntelliJ (**Gradle → Tasks → build → bootJar**) e verificare il `.jar` generato dentro `build/libs/`.
 - [ ] Aggiungere `package` in `stages:` di `.gitlab-ci.yml`.
 - [ ] Scrivere il job `package_job` in `.gitlab-ci.yml` (`./gradlew bootJar --no-daemon`).
+- [ ] **Sperimentare entrambi gli approcci con `needs:`**:
+  - [ ] Approccio 1: `needs: ["unit_testing_job", "integration_testing_job"]` (non scarica `build/` ma sfrutta la cache `.gradle` delle dipendenze).
+  - [ ] Approccio 2: `needs: ["build_job", "unit_testing_job", "integration_testing_job"]` (scarica anche `build/` da `build_job`) e confrontare i log/tempi di `compileJava` e `bootJar` su GitLab.
 - [ ] Salvare `build/libs/*.jar` in `artifacts:paths` per passarlo allo stage `release`.
 - [ ] Impostare `rules:` in modo che `package_job` giri **solo** su `master` (`$CI_COMMIT_BRANCH == "master"`).
 
@@ -104,10 +107,15 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [ ] Introduzione teorica: differenza tra Continuous Delivery (`release`) e Continuous Deployment (`deploy`) e gestione sicura di chiavi SSH nelle GitLab CI/CD Variables.
 - [ ] *(Opzionale)* Configurare il job `deploy_job` su `master` per collegarsi via SSH a una VM ed eseguire `docker pull` + `docker run` dell'immagine pubblicata nello stage `release`.
 
-### Fase 8 — Rifinitura, Commenti e Consegna
+### Fase 8 — Rifinitura, Parent-Child Pipelines, Commenti e Consegna
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - [ ] Fare **Merge** di `develop` su `master` (tramite **Merge Request** su GitLab) e verificare che la pipeline completa (`build` → `verify` → `test` → `package` → `release` → `docs`) su `master` diventi tutta verde.
-- [ ] Rileggere `.gitlab-ci.yml` e verificare che ogni stage e job abbia **commenti chiari** in italiano/inglese che spiegano i singoli step (requisito obbligatorio dell'assignment).
+- [ ] **Refactoring a Parent-Child Pipelines** *(opzionale/consigliato per rendere esplicite le 2 pipeline su 2 branch)*:
+  - [ ] Introduzione teorica: come funzionano `trigger`, `include`, `strategy: depend` e le particolarità di GitLab Pages (`pages`) con le child pipelines.
+  - [ ] Estrarre `variables`, `default` e i job condivisi in `.gitlab/ci/common.yml`.
+  - [ ] Creare le child pipelines dedicate (es. `.gitlab/ci/develop.yml` e `.gitlab/ci/master.yml`) e trasformare `.gitlab-ci.yml` nel parent router con `rules:` e `trigger:`.
+  - [ ] Verificare su GitLab che entrambe le pipeline (`develop` e `master`) restino verdi dopo il refactoring.
+- [ ] Rileggere `.gitlab-ci.yml` (e gli eventuali file in `.gitlab/ci/`) e verificare che ogni stage e job abbia **commenti chiari** in italiano/inglese che spiegano i singoli step (requisito obbligatorio dell'assignment).
 - [ ] Aggiornare `README.md` aggiungendo:
   - Breve descrizione di ogni stage della pipeline.
   - Lista completa dei 4 membri del gruppo.
