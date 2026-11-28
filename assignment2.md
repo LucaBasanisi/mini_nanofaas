@@ -83,9 +83,9 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [x] Introduzione teorica: differenza tra GitLab `cache`, GitLab `artifacts`, Gradle incremental build (`UP-TO-DATE`) e Gradle Build Cache (`FROM-CACHE` dentro `.gradle/caches/build-cache-1/`).
 - [x] Esperimento 1: `package_job` con `needs: ["build_job", ...]` senza `executionHistory` → osservato `:compileJava` rieseguito (`4 actionable tasks: 4 executed`, ~3m05s totali).
 - [x] Esperimento 2: aggiunta di `.gradle/*/executionHistory` e `.gradle/*/fileHashes` in cache → tempo sceso (~2m30s), ma `:compileJava` ancora rieseguito per assenza di `buildOutputCleanup`.
-- [ ] Esperimento 3: attivare la **Gradle Build Cache** (`-Dorg.gradle.caching=true` in `GRADLE_OPTS` o `--build-cache`), ripulire i `cache: paths:` a `.gradle/wrapper` e `.gradle/caches`, e verificare nei log di `package_job` (e degli altri job) se `:compileJava` stampa `FROM-CACHE`.
-- [ ] *(Opzionale)* Usare `--info` su `./gradlew` per leggere il motivo esatto per cui Gradle riesegue o riusa dalla cache un task.
-- [ ] Confrontare i risultati (con e senza `build_job` nei `needs:` di `package_job`) e scegliere la configurazione definitiva.
+- [x] Esperimento 3: attivare la **Gradle Build Cache** (`-Dorg.gradle.caching=true` in `GRADLE_OPTS` o `--build-cache`), ripulire i `cache: paths:` a `.gradle/wrapper` e `.gradle/caches`, e verificare nei log di `package_job` (e degli altri job) se `:compileJava` stampa `FROM-CACHE`.
+- [x] *(Opzionale)* Usare `--info` su `./gradlew` per leggere il motivo esatto per cui Gradle riesegue o riusa dalla cache un task.
+- [x] Confrontare i risultati (con e senza `build_job` nei `needs:` di `package_job`) e scegliere la configurazione definitiva.
 
 ### Fase 5 — Stage `release` (Docker Image & Container Registry)
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
