@@ -52,7 +52,7 @@ I componenti principali del sistema sono:
 - **Framework**: Spring Boot `4.1.1` (famiglia `4.1.x`) — `spring-boot-starter-web`, `spring-boot-starter-webmvc`, `spring-boot-starter-actuator`
 - **Persistenza**: Spring Data JPA + database H2 in-memory
 - **Resilienza / Readiness**: Spring Retry `2.0.11` (`@EnableRetry`, `@Retryable`, `@Recover`) + `spring-aspects`
-- **Esecuzione Java inline** con JDK Compiler API, `URLClassLoader` ed `ExecutorService`. Il compilatore serve anche a runtime. Lo stage finale del Dockerfile usa un JRE ed è destinato al provider Swarm.
+- **Esecuzione Java inline** con JDK Compiler API, `URLClassLoader` ed `ExecutorService`. Il compilatore serve anche a runtime. Il Dockerfile usa un JRE minimale ed è destinato al provider Swarm.
 - **Web GUI**: HTML5 / CSS3 / JavaScript vanilla (nessun framework o build frontend esterno; grafico latenza su HTML5 `<canvas>`)
 - **Build & Test Tool**: Gradle Wrapper (`9.8.1`) + JUnit Platform (`./gradlew test`)
 - **Container Orchestration (opzionale)**: Docker Swarm con rete overlay `nanofaas-net` (richiesto solo con `nanofaas.provider=swarm`)
@@ -128,7 +128,7 @@ Esempio per funzione **containerizzata Docker Swarm**:
 
 ## 🧭 Roadmap di Sviluppo
 
-La [roadmap di sviluppo](docs/sviluppo/ROADMAP.md) descrive le fasi del progetto. La consegna del corso, il piano per la GUI e gli appunti tecnici sono raccolti nell’[indice della documentazione](docs/README.md).
+La [roadmap di sviluppo](docs/sviluppo/ROADMAP.md) descrive le fasi del progetto. La consegna del corso, il piano per la GUI e gli appunti tecnici sono raccolti nell’indice della documentazione
 
 - [x] **Fase 1**: Core Control Plane (API REST, Dispatcher, Registry H2/JPA, Metriche Prometheus, Pipeline CI).
 - [x] **Fase 2**: Provisioning VM con Multipass & `cloud-init`, Dockerfile multi-stage, Pipeline CD su GHCR, deploy su Docker Swarm ed export NotebookLM.
@@ -309,7 +309,7 @@ docker service create \
   ghcr.io/lucabasanisi/mini_nanofaas-controlplane:latest
 ```
 
-> **Nota sul `Dockerfile` (`eclipse-temurin:25-jre` vs JDK)**: lo Stage 2 del [Dockerfile](Dockerfile) utilizza l'immagine runtime minimale `eclipse-temurin:25-jre` (con `docker.io` e `curl`, ma **senza** compilatore `javac`). Tale immagine è pensata per orchestrare container su Docker Swarm (`SwarmProvider.deploy()` esegue `docker service create` sull'`imageDigest` specificato). La compilazione di funzioni Java inline (`sourceCode`) richiede invece un JDK completo (`25-jdk`): eseguita all'interno del container `25-jre`, l'invocazione di `InlineJavaExecutor` fallirebbe con `IllegalStateException` (`HTTP 500`).
+> **Nota sul `Dockerfile` (`eclipse-temurin:25-jre-alpine` vs JDK)**: il [Dockerfile](Dockerfile) utilizza l'immagine runtime minimale `eclipse-temurin:25-jre-alpine` (con `docker-cli` e `curl`, ma **senza** compilatore `javac`) e impacchetta direttamente il fat JAR generato da Gradle (`./gradlew bootJar`). Tale immagine è pensata per orchestrare container su Docker Swarm (`SwarmProvider.deploy()` esegue `docker service create` sull'`imageDigest` specificato). La compilazione di funzioni Java inline (`sourceCode`) richiede invece un JDK completo (`25-jdk`): eseguita all'interno del container `25-jre-alpine`, l'invocazione di `InlineJavaExecutor` fallirebbe con `IllegalStateException` (`HTTP 500`).
 
 Verifica che il servizio abbia raggiunto lo stato desiderato (`1/1` repliche) e consulta i log di Spring Boot:
 ```bash

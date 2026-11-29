@@ -128,6 +128,13 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
    - Su GitHub Actions (`docker-publish.yml`) la pubblicazione avveniva solo sui tag `v*.*.*` o con lancio manuale.
    - **Da decidere** su GitLab: eseguire `release` ad ogni push/merge su `master` (come previsto dalla Fase 5), solo sui tag `v*`, oppure anche su `develop` con un tag dedicato (es. `:develop`) senza sovrascrivere `:latest`.
 
+- [ ] **Sicurezza e privacy delle CI/CD Variables su GitLab**
+   - Vedere come proteggere segreti, token e chiavi (es. SSH, deploy hook, credenziali cloud):
+     - **Protected**: variabili esposte solo su branch/tag protetti (es. `master`).
+     - **Masked / Masked and hidden**: valori oscurati nei log dei job (e non più leggibili in chiaro dall'interfaccia).
+     - **Tipo `File` vs `Variable`**: quando passare un segreto come file temporaneo (es. chiavi SSH o JSON di Google Cloud).
+     - **Hashing / sicurezza dei segreti**: best practice per non committare mai segreti nel repo e verificare/proteggere i valori sensibili.
+
 
 ### Fase 8 — Stage `deploy` *(Opzionale)*
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.

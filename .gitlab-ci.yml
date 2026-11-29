@@ -21,7 +21,7 @@ variables:
 # Impostazioni condivise ereditate di default da tutti i job (evita ripetizioni)
 # Grazie alla variabile globale GRADLE_USER_HOME ora abbiamo la cache dentro il job
 default:
-  image: eclipse-temurin:25-jdk       # Immagine Docker con JDK 25 (allineata al toolchain in build.gradle)
+  image: eclipse-temurin:25-jdk-alpine       # Immagine Docker con JDK 25 (allineata al toolchain in build.gradle)
   before_script:                      # Rende eseguibile il wrapper Gradle
     - chmod +x ./gradlew
   cache:                              # Cache condivisa tra i job per evitare di riscaricare le dipendenze ad ogni esecuzione
@@ -173,8 +173,8 @@ package_job:
 relase_job:
   stage: release
   # sovrascrittura di default
-  before_script: []
-  cache: []
+  inherit:            # https://docs.gitlab.com/ci/yaml/#interruptible:~:text=inherit,-Use
+    default: false    # così non ereditiamo niente da default, anche perché non ci serve niente
   image: docker:27
   services:
     - docker:27-dind
