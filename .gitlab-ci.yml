@@ -181,7 +181,8 @@ relase_job:
   # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
   script:
     - echo "$CI_JOB_TOKEN" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
-    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .   # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
+    - docker pull "$CI_REGISTRY_IMAGE:latest" || true  # ottimizzazione, scarica la lates da gitlab per usare la usa cache
+    - docker build --cache-from "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .   # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
     - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$CI_REGISTRY_IMAGE:latest"
   needs:
