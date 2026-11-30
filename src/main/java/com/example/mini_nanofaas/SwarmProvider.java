@@ -75,6 +75,7 @@ public class SwarmProvider implements ProviderFunzione {
         return dockerCliClient.removeService(serviceName);
     }
 
+    // Aggiusta il numero di repliche in uso.
     @Override
     public boolean scale(String functionName, int replicas) {
         String serviceName = getServiceName(functionName);
