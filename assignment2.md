@@ -36,7 +36,7 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 - [x] Creare/modificare `.gitlab-ci.yml` in IntelliJ (sfruttando autocompletamento e validazione YAML integrata) configurando il job `build` con un'immagine Docker Java/Gradle adatta.
 - [x] Impostare `cache` per `.gradle/` e `artifacts` per passare i file compilati agli stage successivi.
 
-### Fase 2 — Stage `verify` (Analisi Statica e Dinamica in Parallelo)
+### Fase 2 — Stage `verify` (Analisi Statica e Dinamica in Parallelo) *(prima versione: PMD + JaCoCo — sostituita in Fase 7 da Checkstyle/SpotBugs + JFR)*
 > **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
 - **Cosa impariamo**: differenza tra analisi statica (qualità/bug senza eseguire il codice) e analisi dinamica (comportamento/coverage a runtime), e come farle girare **in parallelo** su GitLab CI.
 - **Analisi statica (in locale + CI)**:
@@ -113,6 +113,15 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 
 
 ### Fase 7 - Cose da fare
+- [ ] **Refactoring Stage `verify`: sostituire PMD + JaCoCo con Checkstyle / SpotBugs + JFR**
+   > **Motivazione:** evitare che JaCoCo riesegua i test unitari/di integrazione già previsti nello stage `test`, e separare nettamente stile/bug (analisi statica) da profiling JVM a runtime (analisi dinamica).
+   - [ ] **Introduzione teorica**: ruolo di **Checkstyle** (stile/convenzioni su `.java`), **SpotBugs** (bug detection su bytecode `.class`, verificando la compatibilità con Java 25) e **JFR — Java Flight Recorder** (profiling dinamico nativo della JDK 25 su CPU, GC, allocazioni, lock).
+   - [ ] **Pulizia configurazione precedente**: rimuovere `pmd` e `jacoco` da `build.gradle` (oppure lasciare JaCoCo disaccoppiato da `verify`) e rimuovere i job `lint_pmd` e `lint_jacoco` da `.gitlab-ci.yml`.
+   - [ ] **Analisi statica — Checkstyle**: aggiungere il plugin `checkstyle` in `build.gradle` (con configurazione regole `config/checkstyle/checkstyle.xml` e `ignoreFailures = true`), testare in locale (`./gradlew checkstyleMain`) e aggiungere il job `verify_checkstyle` in `.gitlab-ci.yml` con `artifacts` per `build/reports/checkstyle/`.
+   - [ ] **Analisi statica — SpotBugs**: verificare la compatibilità del plugin `com.github.spotbugs` con Java 25, configurarlo in `build.gradle` (`ignoreFailures = true`), testare in locale (`./gradlew spotbugsMain`) e aggiungere il job `verify_spotbugs` in `.gitlab-ci.yml` con `artifacts` per `build/reports/spotbugs/`.
+   - [ ] **Analisi dinamica — JFR (Java Flight Recorder)**: configurare il job `verify_jfr` in `.gitlab-ci.yml` (senza dipendenze extra in `build.gradle`, sfruttando la JDK 25) avviando una registrazione `-XX:StartFlightRecording=...` (es. avvio breve dell'app + chiamata `/actuator/health` o workload mirato), estrarre il riepilogo con `jfr summary` e salvare `.jfr` + report negli `artifacts`.
+   - [ ] **Verifica su GitLab**: fare Commit & Push su `develop` e verificare in **Build → Pipelines** che i job statici (Checkstyle / SpotBugs) e il job dinamico (JFR) partano **in parallelo** nello stage `verify`, lasciando i test JUnit esclusivamente allo stage `test`.
+
 - [ ] **Cambio di immagine Docker tra gli stage (`eclipse-temurin:25-jdk` vs `docker`/`kaniko`)**
    - Negli stage `build`, `verify` e `test` il runner usa `eclipse-temurin:25-jdk` perché servono Java e Gradle per compilare e testare.
    - Nello stage `release` serve invece uno strumento che sappia leggere il `Dockerfile` e fare `push` sul GitLab Container Registry (`docker` con `dind` oppure `kaniko`).

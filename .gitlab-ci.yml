@@ -170,7 +170,7 @@ package_job:
 # Problema: default imposta image: eclipse-temurin:25-jdk, before_script: [chmod +x ./gradlew] e cache: Gradle.
 # In release_job non ti serve Gradle, quindi dovrai sovrascrivere con nuovi dati
 
-relase_job:
+release_job:
   stage: release
   # sovrascrittura di default
   inherit:            # https://docs.gitlab.com/ci/yaml/#interruptible:~:text=inherit,-Use
