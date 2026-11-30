@@ -42,7 +42,7 @@ build_job:
       - .gradle/caches
     policy: pull-push # Solo build scarica e aggiorna la cache
   script:             # Compila il codice sorgente e i test senza eseguirli
-    - ./gradlew compileJava compileTestJava --no-daemon
+    - ./gradlew compileJava compileTestJava
   # Con -Dorg.gradle.caching=true attivo:
   #  • build_job compila compileJava e compileTestJava, salva i risultati dentro .gradle/caches/build-cache-1/ e carica in cache
   #  • lint_pmd, lint_jacoco, unit_testing_job, integration_testing_job e package_job
@@ -58,7 +58,7 @@ build_job:
 lint_pmd:
   stage: verify
   script:
-    - ./gradlew pmdMain --no-daemon
+    - ./gradlew pmdMain
   needs:                          # https://docs.gitlab.com/ci/yaml/needs/
     - build_job
   # ovviamente tutti i job dipendono da build, ma l'analisi statica no, possiamo fare needs: []
@@ -76,7 +76,7 @@ lint_pmd:
 lint_jacoco:
   stage: verify
   script:
-    - ./gradlew test jacocoTestReport --no-daemon
+    - ./gradlew test jacocoTestReport
   needs:
     - build_job
   artifacts:
@@ -97,7 +97,7 @@ lint_jacoco:
 # Test
 unit_testing_job:
   stage: test
-  script: ./gradlew test --tests "FunctionSpecTest" --no-daemon
+  script: ./gradlew test --tests "FunctionSpecTest"
   # Quando esegui ./gradlew test, Gradle, compila sia il codice principale che quello in src/test.
   # Poi esegue tutti i test trovati e genera automaticamente i report dei risultati in formato XML
   needs:
@@ -112,7 +112,7 @@ unit_testing_job:
 
 integration_testing_job:
   stage: test
-  script: ./gradlew test --tests "*IntegrationTest" --no-daemon
+  script: ./gradlew test --tests "*IntegrationTest"
   # I test di integrazione sono caratterizzati dal @Tag("integration")
   # questo non è il modo migliore, però usare build.gradle potrebbe non piacere al professore
   needs:
@@ -134,7 +134,7 @@ integration_testing_job:
 
 package_job:
   stage: package
-  script: ./gradlew bootJar --no-daemon
+  script: ./gradlew bootJar
   needs: [ "unit_testing_job", "integration_testing_job" ]
   # perché NON metto anche build_job? Perché needs mi scarica tutti gli artifacts e quindi non devo ricompilare nulla
   # Ma tanto io uso GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
@@ -200,7 +200,7 @@ pages:
   # altrimenti gitlab pages non funziona
 
   script:
-    - ./gradlew javadoc --no-daemon
+    - ./gradlew javadoc
     - mkdir -p public
     - cp -r build/docs/javadoc/* public/
   artifacts:
