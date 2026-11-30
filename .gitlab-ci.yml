@@ -45,52 +45,63 @@ build_job:
     - ./gradlew compileJava compileTestJava
   # Con -Dorg.gradle.caching=true attivo:
   #  • build_job compila compileJava e compileTestJava, salva i risultati dentro .gradle/caches/build-cache-1/ e carica in cache
-  #  • lint_pmd, lint_jacoco, unit_testing_job, integration_testing_job e package_job
+  #  • verify_checkstyle, verify_spotbugs, verify_jfr, unit_testing_job, integration_testing_job e package_job
   #    recuperano tutti le classi già compilate direttamente dalla Build Cache (FROM-CACHE).
   #  • Nessun job ha più bisogno di scaricare la cartella build/ come artifact da build_job.
   rules:              # Esegue lo stage build sia su develop che su master
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------
-# Verify
-# Ho aggiunto in build.gradle i plugin di "pmd" e "jacoco" e li ho già configurati
-# per pmd bisogna sapere che ho messo consoleOuput = true per stampare su terminale (e non su HTML)
-lint_pmd:
+# STAGE 2: VERIFY (Analisi statica e dinamica in parallelo)
+# - Analisi statica: Checkstyle (stile sul codice sorgente) + SpotBugs (rilevamento bug sul bytecode)
+# - Analisi dinamica: JFR / Java Flight Recorder (profiling JVM a runtime su CPU, GC e allocazioni)
+
+verify_checkstyle:
   stage: verify
   script:
-    - ./gradlew pmdMain
-  needs:                          # https://docs.gitlab.com/ci/yaml/needs/
-    - build_job
-  # ovviamente tutti i job dipendono da build, ma l'analisi statica no, possiamo fare needs: []
-  # però l'assignment vuole che eseguiamo il verify in parallelo, quindi vabbuò
-  artifacts:
-    paths:
-      - build/reports/pmd/        # ./gradlew pmdMain salva il report in questa cartella
-    expire_in: 1 hour
-    when: always
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
-  allow_failure: true                # ovviamente non fa niente se questi test non passano
-
-
-lint_jacoco:
-  stage: verify
-  script:
-    - ./gradlew test jacocoTestReport
+    - ./gradlew checkstyleMain
   needs:
     - build_job
   artifacts:
     paths:
-      - build/reports/jacoco/        # ./gradlew test jacocoTestReport salva il report in questa cartella
-    reports:                         # questo non lo abbiamo visto a lezione ma è cmq bello aggiungerlo
-      coverage_report:               # https://docs.gitlab.com/ci/yaml/artifacts_reports/
-        coverage_format: cobertura   # lol
-        path: build/reports/jacoco/test/jacocoTestReport.xml   # gitlab si prende il file xml e lo mostra nel commit
+      - build/reports/checkstyle/     # Report HTML/XML generati da Checkstyle
     expire_in: 1 hour
     when: always
   rules:
     - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
-  allow_failure: true                # ovviamente non fa niente se questi test non passano
+  allow_failure: true
+
+verify_spotbugs:
+  stage: verify
+  script:
+    - ./gradlew spotbugsMain
+  needs:
+    - build_job
+  artifacts:
+    paths:
+      - build/reports/spotbugs/       # Report HTML/XML generati da SpotBugs
+    expire_in: 1 hour
+    when: always
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
+
+verify_jfr:
+  stage: verify
+  script:
+    # Esegue i test con Java Flight Recorder attivo sulla JVM di test (configurato in build.gradle tramite -Pjfr)
+    - ./gradlew test -Pjfr
+    - jfr summary build/reports/jfr/jfr-report.jfr | tee build/reports/jfr/summary.txt
+  needs:
+    - build_job
+  artifacts:
+    paths:
+      - build/reports/jfr/            # File binario jfr-report.jfr e riepilogo testuale summary.txt
+    expire_in: 1 hour
+    when: on_success
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------------------
