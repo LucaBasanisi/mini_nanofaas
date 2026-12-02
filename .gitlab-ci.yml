@@ -150,7 +150,7 @@ package_job:
   # perché NON metto anche build_job? Perché needs mi scarica tutti gli artifacts e quindi non devo ricompilare nulla
   # Ma tanto io uso GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
   # quindi è già nella cache
-  # ringraziamo gradle che è in grado di capire se le classi sono state già compilate (incremental build)
+  # ringraziamo gradle che è in grado di capire se le classi sono state già compilate
   artifacts:
     paths:
       - build/libs/*.jar    # Salva il fat JAR eseguibile per lo stage release.
