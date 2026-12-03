@@ -2,6 +2,8 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'checkstyle'
+    id 'com.github.spotbugs' version '6.1.7'
 }
 
 group = 'com.example'
@@ -36,4 +38,29 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    if (project.hasProperty('jfr')) {
+        def jfrDir = layout.buildDirectory.dir('reports/jfr').get().asFile
+        doFirst { jfrDir.mkdirs() }
+        jvmArgs("-XX:StartFlightRecording=duration=20s,dumponexit=true,filename=${jfrDir}/jfr-report.jfr")
+    }
+}
+
+// Analisi statica di stile con Checkstyle (non blocca la build sui warning, genera i report)
+checkstyle {
+    toolVersion = '10.21.4'
+    configFile = file("${rootDir}/config/checkstyle/checkstyle.xml")
+    ignoreFailures = true
+}
+
+// Analisi statica sul bytecode con SpotBugs (non blocca la build sui warning, genera report HTML/XML)
+spotbugs {
+    toolVersion = '4.9.8'
+    ignoreFailures = true
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+    reports {
+        html.required = true
+        xml.required = true
+    }
 }

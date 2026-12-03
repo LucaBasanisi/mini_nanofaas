@@ -1,0 +1,224 @@
+# Pipeline GitLab CI/CD per mini_nanofaas
+
+# Fare [skip ci] per saltare la pipeline
+
+stages:
+  - build
+  - verify
+  - test
+  - package
+  - release
+  - docs
+
+# Variabili globali per ottimizzare Gradle in CI
+# vedere qua per spiegazioni # https://docs.gitlab.com/ci/variables/
+variables:
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle" # Imposta la directory cache di Gradle dentro il progetto per poterla salvare tra i job
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"   # Disabilita il daemon Gradle in CI per evitare processi appesi e risparmiare memoria
+  # inoltre caching=true permette di salvare tutte le classi compilate dentro la cache
+  # in teoria posso passare alcune di queste cose con gradle.properties ma al prof non interessa questa cosa, gli interessa solo il .yml
+
+# Impostazioni condivise ereditate di default da tutti i job (evita ripetizioni)
+# Grazie alla variabile globale GRADLE_USER_HOME ora abbiamo la cache dentro il job
+default:
+  image: eclipse-temurin:25-jdk-alpine       # Immagine Docker con JDK 25 (allineata al toolchain in build.gradle)
+  before_script:                      # Rende eseguibile il wrapper Gradle
+    - chmod +x ./gradlew
+  cache:                              # Cache condivisa tra i job per evitare di riscaricare le dipendenze ad ogni esecuzione
+    key: "$CI_COMMIT_REF_SLUG-gradle" # riusiamo il nome del branch
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+    policy: pull                      # Di default i job leggono solo la cache senza ri-caricarla
+
+# STAGE 1: BUILD
+# Compila il progetto Java
+build_job:
+  stage: build
+  cache:
+    key: "$CI_COMMIT_REF_SLUG-gradle"
+    paths:
+      - .gradle/wrapper
+      - .gradle/caches
+    policy: pull-push # Solo build scarica e aggiorna la cache
+  script:             # Compila il codice sorgente e i test senza eseguirli
+    - ./gradlew compileJava compileTestJava
+  # Con -Dorg.gradle.caching=true attivo:
+  #  • build_job compila compileJava e compileTestJava, salva i risultati dentro .gradle/caches/build-cache-1/ e carica in cache
+  #  • verify_checkstyle, verify_spotbugs, verify_jfr, unit_testing_job, integration_testing_job e package_job
+  #    recuperano tutti le classi già compilate direttamente dalla Build Cache (FROM-CACHE).
+  #  • Nessun job ha più bisogno di scaricare la cartella build/ come artifact da build_job.
+  rules:              # Esegue lo stage build sia su develop che su master
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# STAGE 2: VERIFY (Analisi statica e dinamica in parallelo)
+# - Analisi statica: Checkstyle (stile sul codice sorgente) + SpotBugs (rilevamento bug sul bytecode)
+# - Analisi dinamica: JFR / Java Flight Recorder (profiling JVM a runtime su CPU, GC e allocazioni)
+
+verify_checkstyle:
+  stage: verify
+  script:
+    - ./gradlew checkstyleMain
+  needs:
+    - build_job
+  artifacts:
+    paths:
+      - build/reports/checkstyle/     # Report HTML/XML generati da Checkstyle
+    expire_in: 1 hour
+    when: always
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
+
+verify_spotbugs:
+  stage: verify
+  script:
+    - ./gradlew spotbugsMain
+  needs:
+    - build_job
+  artifacts:
+    paths:
+      - build/reports/spotbugs/       # Report HTML/XML generati da SpotBugs
+    expire_in: 1 hour
+    when: always
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
+
+verify_jfr:
+  stage: verify
+  script:
+    # Esegue i test con Java Flight Recorder attivo sulla JVM di test (configurato in build.gradle tramite -Pjfr)
+    - ./gradlew test -Pjfr
+    - jfr summary build/reports/jfr/jfr-report.jfr | tee build/reports/jfr/summary.txt
+  needs:
+    - build_job
+  artifacts:
+    paths:
+      - build/reports/jfr/            # File binario jfr-report.jfr e riepilogo testuale summary.txt
+    expire_in: 1 hour
+    when: on_success
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+  allow_failure: true
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# Test
+unit_testing_job:
+  stage: test
+  script: ./gradlew test --tests "FunctionSpecTest"
+  # Quando esegui ./gradlew test, Gradle, compila sia il codice principale che quello in src/test.
+  # Poi esegue tutti i test trovati e genera automaticamente i report dei risultati in formato XML
+  needs:
+    - build_job
+  artifacts:
+    when: always
+    reports:
+      junit: build/test-results/test/TEST-*.xml
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "master"'
+
+integration_testing_job:
+  stage: test
+  script: ./gradlew test --tests "*IntegrationTest"
+  # I test di integrazione sono caratterizzati dal @Tag("integration")
+  # questo non è il modo migliore, però usare build.gradle potrebbe non piacere al professore
+  needs:
+    - build_job
+  artifacts:
+    reports:
+      junit: build/test-results/test/TEST-*.xml
+    when: always
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# Package
+
+# Per nostra fortuna SpringBoot semplifica molte cose
+# infatti crea fat JAR, che è un jar con dentro le classi compilate, tutte le dipendenze, e il launcher di SpringBoot
+# il fat JAR si trova in build/libs/
+
+package_job:
+  stage: package
+  script: ./gradlew bootJar
+  needs: [ "unit_testing_job", "integration_testing_job" ]
+  # perché NON metto anche build_job? Perché needs mi scarica tutti gli artifacts e quindi non devo ricompilare nulla
+  # Ma tanto io uso GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true"
+  # quindi è già nella cache
+  # ringraziamo gradle che è in grado di capire se le classi sono state già compilate
+  artifacts:
+    paths:
+      - build/libs/*.jar    # Salva il fat JAR eseguibile per lo stage release.
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# Release
+#
+# • $CI_REGISTRY: indirizzo del registro (registry.gitlab.com).
+#  • $CI_REGISTRY_IMAGE: nome completo della tua immagine (es. registry.gitlab.com/pss_77-gruppo/2026_assignment2_teamrocket).
+#  • $CI_REGISTRY_USER + $CI_JOB_TOKEN: credenziali temporanee generate automaticamente per quel singolo job (non devi mettere nessuna password nel .yml!).
+#  • $CI_COMMIT_SHORT_SHA: i primi 8 caratteri dell'hash del commit, usati per taggare l'immagine in modo univoco (oltre al tag latest).
+
+# • $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA (es. :a1b2c3d4) è un tag
+#  immutabile: resta legato per sempre a quel preciso commit. Ti serve per
+#  tracciabilità o per fare rollback a una versione precedente se l'ultima ha
+#  un bug.
+#  • $CI_REGISTRY_IMAGE:latest è un puntatore mobile che a ogni release su
+#  master viene spostato sull'ultima immagine costruita. Serve a chi vuole
+#  avviare/scaricare sempre l'ultima versione con un semplice docker pull
+#  registry.gitlab.com/.../2026_assignment2_teamrocket senza dover cercare ogni
+#  volta l'hash dell'ultimo commit.
+
+
+# Problema: default imposta image: eclipse-temurin:25-jdk, before_script: [chmod +x ./gradlew] e cache: Gradle.
+# In release_job non ti serve Gradle, quindi dovrai sovrascrivere con nuovi dati
+
+release_job:
+  stage: release
+  # sovrascrittura di default
+  inherit:            # https://docs.gitlab.com/ci/yaml/#interruptible:~:text=inherit,-Use
+    default: false    # così non ereditiamo niente da default, anche perché non ci serve niente
+  image: docker:27
+  services:
+    - docker:27-dind
+  # vedere qua per istruzioni https://docs.gitlab.com/user/packages/container_registry/
+  script:
+    - echo "$CI_JOB_TOKEN" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - docker pull "$CI_REGISTRY_IMAGE:latest" || true  # ottimizzazione, scarica la lates da gitlab per usare la usa cache
+    - docker build --cache-from "$CI_REGISTRY_IMAGE:latest" -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .   # il professore a lezione mostra solo il primo comando, il secondo comando non so se serve
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+  needs:
+    - package_job
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+# Docs
+# lo chiamiamo pages perché così gitlab pages funziona
+pages:
+  stage: docs
+  # non devo solo generare javadoc, ma devo anche buttare tutto il contenuto dentro una cartella chiamata public
+  # altrimenti gitlab pages non funziona
+
+  script:
+    - ./gradlew javadoc
+    - mkdir -p public
+    - cp -r build/docs/javadoc/* public/
+  artifacts:
+    paths: [public]
+  # I file HTML di gitlab pages devono trovarsi in una cartella chiamata public/,
+  # dichiarata dentro artifacts: paths: [public].
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      changes:
+        - src/**/*      # ora c'è una nuova documentazione solo se cambia il codice sorgente
