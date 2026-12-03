@@ -130,11 +130,6 @@ Costruire una piattaforma FaaS minimale (ispirata a **nanofaas**) con:
 ### Fase 5: Serverless Workflow Engine & Reti di Petri (WF-Nets, Verifica Formale & Pre-warming Predittivo)
 *Obiettivo: Estendere la piattaforma dall'esecuzione di singole funzioni isolate all'orchestrazione formale di catene complesse di funzioni (Serverless Workflows). Modellare i workflow come Reti di Petri (WF-Nets di van der Aalst), garantendo la verifica formale di correttezza a deploy time (assenza di deadlock e token orfani) e abilitando il pre-warming predittivo dei container per azzerare il cold start.*
 
-> [!TIP]
-> **Valore Accademico & Originalità (Tesi & Ricerca)**:  
-> Progettare un modulo che unisce le **WF-Nets di van der Aalst**, l'algoritmo di **verifica statica di Soundness** e il **Pre-warming infrastrutturale su Docker Swarm** colma un vuoto concreto nell'ecosistema FaaS:
-> mentre i sistemi commerciali (AWS Step Functions, Google Cloud Workflows) si basano su macchine a stati proprietarie prive di garanzie formali e costringono a subire il cold start ad ogni step sequenziale, questa architettura offre garanzie matematiche di correttezza a tempo di deploy (zero bug/deadlock a runtime) e abbatte la latenza end-to-end scaldando i container in anticipo durante l'esecuzione del ramo precedente.
-
 - [ ] **Passo 5.1 (Modello di Dominio per Reti di Petri & Workflow Spec)**:
   - Definizione del modello matematico a oggetti nel Control Plane: `Place`, `Transition` (associata a una `FunctionSpec`), `Arc` (con pesi), `Marking` (stato dei token/payload dati).
   - Definizione dell'astrazione di **WorkFlow Net (WF-Net)**: un unico posto di ingresso $i$ (source), un unico posto di uscita $o$ (sink), e ogni nodo della rete giace su un cammino da $i$ a $o$.
@@ -247,6 +242,10 @@ Costruire una piattaforma FaaS minimale (ispirata a **nanofaas**) con:
 ---
 
 ### Fase 9: Ottimizzazione Prestazioni, Cold Start & JVM Next-Gen: AOT Cache (Leyden) e CRaC
+
+> [!TIP]
+> **Valore Accademico & Originalità (Tesi & Ricerca)**:
+
 *Obiettivo: Esplorare le frontiere dell'avvio istantaneo della JVM per eliminare il problema del Cold Start nelle piattaforme Serverless/FaaS sia lato Control Plane che lato funzioni utente.*
 - [ ] **Passo 9.1 (AOT Cache sul Control Plane)**:
   - [ ] Comprensione del modello a due fasi di **Project Leyden / JEP 516** (`-XX:AOTMode=record` durante la "training run" e `-XX:AOTMode=on` a runtime).
