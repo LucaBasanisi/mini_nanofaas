@@ -113,55 +113,28 @@ Questa roadmap è pensata come percorso guidato passo passo per completare il **
 
 
 ### Fase 7 - Cose da fare
-- [ ] **Refactoring Stage `verify`: sostituire PMD + JaCoCo con Checkstyle / SpotBugs + JFR**
+- [x] **Refactoring Stage `verify`: sostituire PMD + JaCoCo con Checkstyle / SpotBugs + JFR**
    > **Motivazione:** evitare che JaCoCo riesegua i test unitari/di integrazione già previsti nello stage `test`, e separare nettamente stile/bug (analisi statica) da profiling JVM a runtime (analisi dinamica).
    - [ ] **Introduzione teorica**: ruolo di **Checkstyle** (stile/convenzioni su `.java`), **SpotBugs** (bug detection su bytecode `.class`, verificando la compatibilità con Java 25) e **JFR — Java Flight Recorder** (profiling dinamico nativo della JDK 25 su CPU, GC, allocazioni, lock).
    - [x] **Pulizia configurazione precedente**: rimuovere `pmd` e `jacoco` da `build.gradle` (oppure lasciare JaCoCo disaccoppiato da `verify`) e rimuovere i job `lint_pmd` e `lint_jacoco` da `.gitlab-ci.yml`.
    - [x] **Analisi statica — Checkstyle**: aggiungere il plugin `checkstyle` in `build.gradle` (con configurazione regole `config/checkstyle/checkstyle.xml` e `ignoreFailures = true`), testare in locale (`./gradlew checkstyleMain`) e aggiungere il job `verify_checkstyle` in `.gitlab-ci.yml` con `artifacts` per `build/reports/checkstyle/`.
    - [x] **Analisi statica — SpotBugs**: verificare la compatibilità del plugin `com.github.spotbugs` con Java 25, configurarlo in `build.gradle` (`ignoreFailures = true`), testare in locale (`./gradlew spotbugsMain`) e aggiungere il job `verify_spotbugs` in `.gitlab-ci.yml` con `artifacts` per `build/reports/spotbugs/`.
    - [x] **Analisi dinamica — JFR (Java Flight Recorder)**: configurare il job `verify_jfr` in `.gitlab-ci.yml` (senza dipendenze extra in `build.gradle`, sfruttando la JDK 25) avviando una registrazione `-XX:StartFlightRecording=...` (es. avvio breve dell'app + chiamata `/actuator/health` o workload mirato), estrarre il riepilogo con `jfr summary` e salvare `.jfr` + report negli `artifacts`.
-   - [ ] **Verifica su GitLab**: fare Commit & Push su `develop` e verificare in **Build → Pipelines** che i job statici (Checkstyle / SpotBugs) e il job dinamico (JFR) partano **in parallelo** nello stage `verify`, lasciando i test JUnit esclusivamente allo stage `test`.
+   - [x] **Verifica su GitLab**: fare Commit & Push su `develop` e verificare in **Build → Pipelines** che i job statici (Checkstyle / SpotBugs) e il job dinamico (JFR) partano **in parallelo** nello stage `verify`, lasciando i test JUnit esclusivamente allo stage `test`.
 
-- [ ] **Cambio di immagine Docker tra gli stage (`eclipse-temurin:25-jdk` vs `docker`/`kaniko`)**
-   - Negli stage `build`, `verify` e `test` il runner usa `eclipse-temurin:25-jdk` perché servono Java e Gradle per compilare e testare.
-   - Nello stage `release` serve invece uno strumento che sappia leggere il `Dockerfile` e fare `push` sul GitLab Container Registry (`docker` con `dind` oppure `kaniko`).
-   - Se i test falliscono prima, lo stage `release` non parte: si evita così di pubblicare immagini rotte.
+- [x] **Cambio di immagine Docker tra gli stage (`eclipse-temurin:25-jdk` vs `docker`/`kaniko`)**
+   - Negli stage `build`, `verify` e `test` il runner usa `eclipse-temurin:25-jdk-alpine` perché servono Java e Gradle per compilare e testare.
+   - Nello stage `release` si usa `inherit: { default: false }` con `docker:27` + `docker:27-dind` per costruire e pubblicare l'immagine sul GitLab Container Registry.
+   - Se i test falliscono prima, lo stage `release` non parte grazie a `needs: [package_job]`.
 
-- [ ] **Doppia compilazione nel `Dockerfile` attuale**
-   - Il `Dockerfile` attuale è **multi-stage** e al suo interno esegue già `./gradlew bootJar --no-daemon -x test`.
-   - **Pro**: il `Dockerfile` è autosufficiente (funziona anche in locale con `docker build .`).
-   - **Contro**: in CI si compila Java due volte (prima nei job Gradle, poi di nuovo dentro `docker build`).
-   - **Da decidere**: tenere la doppia compilazione per semplicità oppure far sì che il `Dockerfile` (o un target dedicato) riusi direttamente il `.jar` prodotto da `package_job`.
+- [x] **Doppia compilazione nel `Dockerfile` attuale**
+   - Il `Dockerfile` è stato semplificato a immagine runtime (`eclipse-temurin:25-jre-alpine`) che riusa direttamente il fat JAR (`build/libs/*.jar`) prodotto da `package_job` tramite gli `artifacts`, eliminando la doppia compilazione in CI.
 
-- [ ] **Quando pubblicare l'immagine Docker (`rules:`)**
-   - Su GitHub Actions (`docker-publish.yml`) la pubblicazione avveniva solo sui tag `v*.*.*` o con lancio manuale.
-   - **Da decidere** su GitLab: eseguire `release` ad ogni push/merge su `master` (come previsto dalla Fase 5), solo sui tag `v*`, oppure anche su `develop` con un tag dedicato (es. `:develop`) senza sovrascrivere `:latest`.
-
-- [ ] **Sicurezza e privacy delle CI/CD Variables su GitLab**
-   - Vedere come proteggere segreti, token e chiavi (es. SSH, deploy hook, credenziali cloud):
-     - **Protected**: variabili esposte solo su branch/tag protetti (es. `master`).
-     - **Masked / Masked and hidden**: valori oscurati nei log dei job (e non più leggibili in chiaro dall'interfaccia).
-     - **Tipo `File` vs `Variable`**: quando passare un segreto come file temporaneo (es. chiavi SSH o JSON di Google Cloud).
-     - **Hashing / sicurezza dei segreti**: best practice per non committare mai segreti nel repo e verificare/proteggere i valori sensibili.
+- [x] **Quando pubblicare l'immagine Docker (`rules:`)**
+   - **Scelta adottata (Opzione A):** eseguire `release_job` ad ogni push/merge su `master`, pubblicando i tag `:$CI_COMMIT_SHORT_SHA` e `:latest`.
 
 
-### Fase 8 — Stage `deploy` *(Opzionale)*
-> **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
-- [ ] Introduzione teorica: differenza tra Continuous Delivery (`release`) e Continuous Deployment (`deploy`) e gestione sicura di chiavi SSH nelle GitLab CI/CD Variables.
-- [ ] *(Opzionale)* Configurare il job `deploy_job` su `master` per collegarsi via SSH a una VM ed eseguire `docker pull` + `docker run` dell'immagine pubblicata nello stage `release`.
 
-### Fase 9 — Rifinitura, Parent-Child Pipelines, Commenti e Consegna
-> **Nota:** l'assistente fa prima un'introduzione teorica e poi guida passo passo; **l'utente scrive il codice**.
-- [ ] Fare **Merge** di `develop` su `master` (tramite **Merge Request** su GitLab) e verificare che la pipeline completa (`build` → `verify` → `test` → `package` → `release` → `docs`) su `master` diventi tutta verde.
-- [ ] **Refactoring a Parent-Child Pipelines** *(opzionale/consigliato per rendere esplicite le 2 pipeline su 2 branch)*:
-  - [ ] Introduzione teorica: come funzionano `trigger`, `include`, `strategy: depend` e le particolarità di GitLab Pages (`pages`) con le child pipelines.
-  - [ ] Estrarre `variables`, `default` e i job condivisi in `.gitlab/ci/common.yml`.
-  - [ ] Creare le child pipelines dedicate (es. `.gitlab/ci/develop.yml` e `.gitlab/ci/master.yml`) e trasformare `.gitlab-ci.yml` nel parent router con `rules:` e `trigger:`.
-  - [ ] Verificare su GitLab che entrambe le pipeline (`develop` e `master`) restino verdi dopo il refactoring.
-- [ ] Rileggere `.gitlab-ci.yml` (e gli eventuali file in `.gitlab/ci/`) e verificare che ogni stage e job abbia **commenti chiari** in italiano/inglese che spiegano i singoli step (requisito obbligatorio dell'assignment).
-- [ ] Aggiornare `README.md` aggiungendo:
-  - Breve descrizione di ogni stage della pipeline.
-  - Lista completa dei 4 membri del gruppo.
-  - URL della repository GitLab (`2026_assignment2_{your_project_name}`).
+### Fase 8 — Consegna
 - [ ] Esportare `README.md` in **PDF** (da IntelliJ o da browser/VS Code/Pandoc) e controllare che formattazione e link siano leggibili.
 - [ ] Caricare il PDF su **eLearning** (un solo membro del gruppo per ciascuna delle 2 consegne previste).
