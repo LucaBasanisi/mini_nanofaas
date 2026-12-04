@@ -24,7 +24,7 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 ### Checklist Operativa
 - [x] Confermare il repository `mini_nanofaas` e le 3 feature BDD (Passi 5.1, 5.2, 5.3).
 - [x] Verificare che il progetto compili e che i test esistenti passino (`./gradlew test`).
-- [ ] Verificare l'accesso al repository per l'utente del corso e creare un branch dedicato (es. `feature/bdd-workflows`).
+- [x] Verificare l'accesso al repository per l'utente del corso e creare un branch dedicato (es. `feature/bdd-workflows`).
 
 ---
 
@@ -40,9 +40,9 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 - **Test Pyramid (`Clean_Code_BDD-noHidden.pdf`)**: predisporre Cucumber su JUnit Platform + Spring Boot per far girare gli scenari BDD al livello **Service / Domain** (veloci e stabili, evitando lenti script UI) e affiancarli a **JaCoCo** per misurare instruction & branch coverage.
 
 ### Checklist Operativa
-- [ ] Aggiungere le dipendenze Cucumber in `build.gradle` (`cucumber-java`, `cucumber-junit-platform-engine`, `cucumber-spring`, `junit-platform-suite`) e abilitare il plugin **JaCoCo** per la code coverage.
-- [ ] Creare la struttura delle cartelle di test (`src/test/resources/features`, package delle step definitions e package speculari in `src/test/java` per gli unit test).
-- [ ] Sincronizzare Gradle in IntelliJ IDEA e verificare il supporto Gherkin/Cucumber.
+- [x] Aggiungere le dipendenze Cucumber in `build.gradle` (`cucumber-java`, `cucumber-junit-platform-engine`, `cucumber-spring`, `junit-platform-suite`) e abilitare il plugin **JaCoCo** per la code coverage.
+- [x] Creare la struttura delle cartelle di test (`src/test/resources/features`, package delle step definitions e package speculari in `src/test/java` per gli unit test).
+- [x] Sincronizzare Gradle in IntelliJ IDEA e verificare il supporto Gherkin/Cucumber.
 
 ---
 
