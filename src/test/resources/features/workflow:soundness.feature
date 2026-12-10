@@ -8,9 +8,11 @@
 #  il token, ma il join ne aspetta due e si blocca per sempre).
 
 #  2. Proper Completion & Boundedness (Safety — "nothing bad ever happens")
-#  se si raggiunge il sink o, allora [o] è l'unico token rimasto nella rete
-#  (nessun token orfano in altri posti) e il numero di token non cresce all'infinito
+# cioè alla fine il numero di token in una rete di petri è invariante, che comporta che quando si arriva
+# alla fine nel sink o la marcatura [o] è l'unico token rimasto nella rete
+#
 #  (unboundedness rilevata con Karp-Miller, es. AND-Split seguito da XOR-Join o ciclo generatore di token).
+
 
 #  3. No Dead Transitions (Liveness): non esistono transizioni che non siano mai abilitabili
 #  in nessuna esecuzione a partire da [i].
@@ -21,4 +23,25 @@
 Feature:
   As a developer
   I want to verify the soundness of my WF-NET
-  So that I can blah blah blah
+  So that I can avoid deadlocks, dead transitions, orphan tokens and multiple completion before executions
+
+  Background:
+    Given a function catalog with registered functions
+    And a workflow catalog
+    And a registred WF-Net
+
+  Rule: A structurally valid WF-Net that satisfy soundness properties
+    @smoke
+    Scenario: Valid WF-Net verification
+      When a WF-Net is verified
+      Then the verification is succesfull
+      And the WF-Net is ready to be executed
+
+  Rule: A structurally valid WF-Net that don't satisfy soundness properties
+
+    Scenario Outline: Invalid WF-Net registration
+      When a WF-Net is verified resulting in <defect>
+      Then the execution is refused because of <reason>
+
+      Examples:
+        | defect                         | reason                                                             |

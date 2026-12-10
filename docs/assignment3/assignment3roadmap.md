@@ -9,7 +9,7 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 | # | Passo Roadmap | Feature BDD | File `.feature` | Pilastro Teorico |
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **Passo 5.1** | Modello WF-Net & Registrazione Workflow | `workflow_registration.feature` | Reti di Petri (WF-Net di van der Aalst) |
-| **2** | **Passo 5.2** | Verifica Statica di Soundness al Deploy | `workflow_soundness.feature` | Safety/Liveness, State Space & Karp-Miller |
+| **2** | **Passo 5.2** | Verifica Statica di Soundness al Deploy | `workflow_soundness.feature` | Safety/Liveness (CTL/LTL), Struttura di Kripke & Karp-Miller |
 | **3** | **Passo 5.3** | Motore di Esecuzione, Rendezvous & Cancellazione | `workflow_execution.feature` | CCS/CSP, Rendezvous, `select` vs Timeout |
 
 ---
@@ -56,9 +56,9 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 ### Teoria & Criteri di Specifica
 - **Metodi Formali (TLA+ / WF-Nets) vs Testing (BDD) — Il gap Modello-Implementazione**: i metodi formali (**TLA+** di Leslie Lamport, usato da AWS per DynamoDB/S3, e la **Soundness** sulle WF-Nets di van der Aalst) verificano proprietà su *tutti* gli stati possibili del modello matematico; il **BDD** (*black-box*) colma il gap verificando tramite specifiche eseguibili che il codice reale esposto via REST rispetti il comportamento atteso.
 - **Quality Assurance vs Quality Checking**: scrivere gli scenari *prima* del codice trasforma i test da controllo a posteriori (*Quality Checking*) a garanzia di qualità guidata dai requisiti (*Quality Assurance*).
-- **Safety vs Liveness negli scenari di Soundness**:
-  - **Safety** (*"Nothing bad ever happens"*): corrisponde alla **Proper Completion** (al raggiungimento del sink $o$, nessun token orfano resta nei posti intermedi; violazione dimostrabile con controesempio finito).
-  - **Liveness** (*"Something good eventually happens"*): corrisponde all'**Option to Complete** (assenza di deadlock: da ogni marcatura raggiungibile è sempre possibile arrivare a $o$) e all'**assenza di transizioni morte**.
+- **Safety vs Liveness negli scenari di Soundness (Formalizzazione CTL / LTL)**:
+  - **Safety** (*"Nothing bad ever happens"*): corrisponde alla **Proper Completion** (al raggiungimento del sink $o$, nessun token orfano resta nei posti intermedi). Esprimibile sia in **LTL** ($\mathbf{G}(M(o) > 0 \implies \forall p \neq o,\ M(p) = 0)$) sia in **CTL** ($\mathbf{AG}(\dots)$); violazione dimostrabile con **controesempio finito**.
+  - **Liveness** (*"Something good eventually happens"*): corrisponde all'**Option to Complete** ($\mathbf{AG\ EF}(M = [o])$ in **CTL** — *branching time*, **non esprimibile in LTL** senza ipotesi di *fairness*, poiché $\mathbf{F}(M = [o])$ sarebbe troppo forte in presenza di cicli/retry) e all'**assenza di transizioni morte** ($\forall t,\ \mathbf{EF}\ \text{enabled}(t)$ in **CTL**).
 - **Gherkin pulito (`Clean_Code_BDD-noHidden.pdf`)**: descrivere solo il **comportamento osservabile** dallo stakeholder (*"the scenario says WHAT, the step definitions decide HOW"*), senza dettagli di database o implementazione interna.
 
 ### Checklist Operativa
@@ -87,9 +87,12 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 ### Teoria, Algoritmi & Principi Architetturali
 - **The Double Loop (*BDD Outside, TDD Inside*)**: il ciclo esterno è guidato da uno scenario Gherkin rosso (**BDD**, *black-box*, ore/giorni); per portarlo al verde si eseguono micro-cicli interni di unit test (**TDD**, *white-box*, *Red → Green → Refactor*, minuti) applicando le **3 leggi del TDD** e *"First make it work, then make it right, then make it fast"*.
 - **Functional Core, Imperative Shell & PINCH**: isolare la logica pura dagli effetti collaterali. Modello WF-Net (`Marking`, regole di firing) e `SoundnessVerifier` formano un **Functional Core puro** (funzioni **PINCH**: *Pure, Insulated, Nameable, Contextual, Homogeneous*); controller REST, persistenza e `WorkflowExecutionEngine` sono l'**Imperative Shell**.
-- **Algoritmo di Soundness — Esplosione dello Spazio degli Stati & Albero di Karp-Miller (Passo 5.2)**:
+- **Algoritmo di Soundness — Struttura di Kripke, CTL Model Checking & Karp-Miller (Passo 5.2)**:
   - I rami paralleli (`AND-Split`) causano *State Space Explosion* ($\ge 2^k$).
   - I cicli che generano token senza consumarli rendono lo spazio degli stati infinito (*Unboundedness*). Si rilevano tramite il **Coverability Tree di Karp-Miller**: se lungo un cammino dallo stato iniziale si raggiunge una marcatura $M'$ strettamente maggiore di una marcatura antenata $M$ ($M' \ge M$ ovunque e $M'(p) > M(p)$ in almeno un posto), quel posto cresce all'infinito ($\omega$) e la rete è **non sound**.
+  - **Separazione in 2 strati puri (Model Checking CTL)**:
+    1. **Costruzione della Struttura di Kripke** $K = (S, S_0, R, L)$ dal grafo delle marcature (stati = marcature raggiungibili, archi $R$ e inversi $R^{-1}$ = firing, interrompendo subito in caso di unboundedness Karp-Miller).
+    2. **Operatori CTL puri di *labeling* / punto fisso**: `satEF` (singola BFS all'indietro su $R^{-1}$, costo $O(|S| + |R|)$) e `satAG` (verifica su tutti gli stati raggiungibili con estrazione del cammino minimo da $s_0$ come **controesempio**). La Soundness si esprime dichiarativamente come $\mathbf{AG}(\neg\text{orphans})$, $\mathbf{AG\ EF}(M=[o])$ e $\forall t,\ s_0 \models \mathbf{EF}\ \text{enabled}(t)$.
 - **Concorrenza nel Motore — Reti di Petri (*True Concurrency*) vs CCS/CSP (*Rendezvous & Scelta*) (Passo 5.3)**:
   - **Rendezvous e Backpressure**: in **CCS** (Robin Milner) due azioni complementari ($a, \bar{a}$) si sincronizzano in $\tau$; in **CSP** (Tony Hoare) il rendezvous è un evento condiviso sincrono. In codice reale si traduce nei canali unbuffered di Go (`make(chan T)`) e in **`SynchronousQueue`** (capacità zero) in Java: il mittente sa che il worker ha preso in carico il lavoro solo al termine del rendezvous, imponendo *backpressure* naturale.
   - **Scelta Esterna (`select`) vs Timeout**: il `select` di Go tra `jobs <- job` e `<-ctx.Done()` realizza la scelta esterna CSP ($P \Box Q$) in modo atomico; in Java, `offer(job, timeout)` impone solo un limite temporale locale.
@@ -103,7 +106,7 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 - [ ] Implementare le Step Definitions come **Testing DSL** usando **Cucumber Expressions** (`{string}`, `{int}`, `{word}`) e verificare lo stato **Rosso** iniziale degli scenari (ciclo esterno BDD).
 - [ ] Applicare il **Double Loop (BDD Outside, TDD Inside)** per costruire progressivamente:
   1. **Functional Core puro — Passo 5.1 (Modello WF-Net)**: `Place`, `Transition` (associata a `FunctionSpec`), `Arc` (con pesi), `Marking` (stato token e payload), validazione strutturale WF-Net (unico $i$, unico $o$, connettività $i \to o$).
-  2. **Functional Core puro — Passo 5.2 (Verifica Statica di Soundness)**: esplorazione dello spazio delle marcature + Coverability Tree (Karp-Miller) per verificare *Option to Complete*, *Proper Completion / Boundedness*, assenza di transizioni morte e generazione di **controesempi**.
+  2. **Functional Core puro — Passo 5.2 (Verifica Statica di Soundness come CTL Model Checking)**: costruzione della `KripkeStructure` (grafo delle marcature + controllo unboundedness di Karp-Miller), operatori CTL puri (`satEF` via backward BFS e `satAG` con generazione di **controesempi**) e `SoundnessVerifier` dichiarativo per *Option to Complete* ($\mathbf{AG\ EF}[o]$), *Proper Completion* ($\mathbf{AG}\neg\text{orphans}$) e assenza di transizioni morte ($\mathbf{EF}\ \text{enabled}(t)$).
   3. **Imperative Shell — Passo 5.1 & 5.3 (REST & Motore Concorrente CSP)**: endpoint `POST /v1/workflows` con persistenza nel catalogo e `WorkflowExecutionEngine` con ID istanza, ciclo di firing, pattern Sequence/AND/XOR, **Virtual Threads (Java 21+/25) + `SynchronousQueue`** (rendezvous/backpressure), `offer(timeout)` e cancellazione cooperativa indipendente / *fail-fast* su AND-Join.
 - [ ] Applicare le best practice TDD in tutti gli unit test (package speculari `*Test`, nomi `when...Then...`, *assertions first*, niente *Assertion Roulette*, Mock, Setup/Tear-down, composizione al posto di *base class*).
 - [ ] Eseguire **Refactoring Clean Code** ad ogni ciclo verde: verificare **PINCH**, **SOLID**, **CQS**, **TDA**, **LoD**, **Stepdown Rule** e proprietà **FIRST** (sincronizzazioni deterministiche nei test concorrenti, zero `Thread.sleep` fragili).
@@ -131,7 +134,7 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 - [ ] Redigere il report finale con tutti i punti richiesti da `BDD.pdf`:
   1. URL del repository selezionato.
   2. URL del repository con i test case BDD (accessibile all'utente del corso).
-  3. Descrizione delle 3 feature testate (collegando Reti di Petri / WF-Nets, Soundness Safety/Liveness & Karp-Miller, e semantica CCS/CSP con Rendezvous e cancellazione).
+  3. Descrizione delle 3 feature testate (collegando Reti di Petri / WF-Nets, Soundness formalizzata in **CTL/LTL** su Struttura di Kripke con Karp-Miller e tabella `Proprietà ↔ Formula CTL/LTL ↔ Tipo ↔ Algoritmo ↔ Scenario BDD`, e semantica CCS/CSP con Rendezvous e cancellazione).
   4. Spiegazione del codice che implementa i test case BDD (evidenziando *gap modello-implementazione*, *Double Loop*, *White-box TDD vs Black-box BDD*, *Test Pyramid*, *Testing DSL*, *Functional Core / Imperative Shell* e criteri *FIRST*).
   5. Conteggio di test passati e falliti (con spiegazione per ogni eventuale fallimento) e sintesi della **Code Coverage (JaCoCo)**.
 - [ ] Verificare permessi del repository, commit/push finale e consegna.
