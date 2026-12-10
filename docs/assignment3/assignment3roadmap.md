@@ -62,15 +62,15 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 - **Gherkin pulito (`Clean_Code_BDD-noHidden.pdf`)**: descrivere solo il **comportamento osservabile** dallo stakeholder (*"the scenario says WHAT, the step definitions decide HOW"*), senza dettagli di database o implementazione interna.
 
 ### Checklist Operativa
-- [ ] Strutturare ogni file `.feature` con **User Story** (`As a ... I want ... so that ...`) e criteri di accettazione chiari.
-- [ ] Applicare le best practice Gherkin: **`Background`** per eliminare i `Given` duplicati, **`Scenario Outline` + `Examples`** per scenari parametrici, **Tags** (`@registration`, `@soundness`, `@execution`, `@smoke`) e **Single Act Rule** (un solo `When` / comportamento per scenario).
-- [ ] Scrivere `workflow_registration.feature` (**Feature #1 — Passo 5.1**):
+- [x] Strutturare ogni file `.feature` con **User Story** (`As a ... I want ... so that ...`) e criteri di accettazione chiari.
+- [x] Applicare le best practice Gherkin: **`Background`** per eliminare i `Given` duplicati, **`Scenario Outline` + `Examples`** per scenari parametrici, **Tags** (`@registration`, `@soundness`, `@execution`, `@smoke`) e **Single Act Rule** (un solo `When` / comportamento per scenario).
+- [x] Scrivere `workflow_registration.feature` (**Feature #1 — Passo 5.1**):
   - Registrazione dichiarativa (`POST /v1/workflows`, JSON/YAML) di una **WF-Net valida** (unico source $i$, unico sink $o$, ogni nodo su un cammino da $i$ a $o$) e sua disponibilità nel catalogo.
   - Rifiuto di grafi malformati (più source/sink, nodi disconnessi o fuori cammino $i \to o$, transizioni associate a funzioni inesistenti).
-- [ ] Scrivere `workflow_soundness.feature` (**Feature #2 — Passo 5.2**):
+- [x] Scrivere `workflow_soundness.feature` (**Feature #2 — Passo 5.2**):
   - Accettazione di una WF-Net **sound** al deploy.
   - Rifiuto immediato con errore descrittivo e **controesempio** in caso di: (1) **Deadlock** (*Option to Complete* violata — *Liveness*), (2) **Token orfani / Unboundedness** (*Proper Completion* violata — *Safety*), (3) **Transizioni morte** (funzioni mai abilitabili — *Liveness*).
-- [ ] Scrivere `workflow_execution.feature` (**Feature #3 — Passo 5.3**):
+- [x] Scrivere `workflow_execution.feature` (**Feature #3 — Passo 5.3**):
   - Esecuzione di workflow con pattern **Sequence**, **AND-Split / AND-Join** (fork/join parallelo con barriera) e **XOR-Split / XOR-Join** (scelta condizionale sul payload JSON).
   - **Rendezvous & Backpressure**: comportamento sotto saturazione dei worker.
   - **Timeout vs Cancellazione Indipendente**: timeout di consegna/esecuzione vs cancellazione asincrona esterna di un'istanza in corso e *fail-fast* su AND-Join (senza token orfani né job fantasma).
