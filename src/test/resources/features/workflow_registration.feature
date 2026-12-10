@@ -1,5 +1,5 @@
 @registration
-Feature: Register a flow of functions
+Feature: Register a flow of functions with a valid structure
   As a Developer
   I want to register a workflow modeled as a WF-Net
   So that structural and catalog errors are caught at registration time rather than at execution time
@@ -20,7 +20,7 @@ Feature: Register a flow of functions
 
     Scenario Outline: Invalid WF-Net registration
       When the developer registers a WF-Net with <defect>
-      Then the registration is refused because of <reason>
+      Then the registration is refused because <reason>
 
       Examples:
         | defect                         | reason                                                             |
