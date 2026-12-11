@@ -19,8 +19,8 @@ Feature: Register a flow of functions with a valid structure
   Rule: A WF-Net with structural defects or unknown functions is rejected
 
     Scenario Outline: Invalid WF-Net registration
-      When the developer registers a WF-Net with <defect>
-      Then the registration is refused because <reason>
+      When the developer registers a WF-Net with "<defect>"
+      Then the registration is refused because "<reason>"
 
       Examples:
         | defect                         | reason                                                             |
