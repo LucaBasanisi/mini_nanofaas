@@ -1,5 +1,7 @@
 package com.example.mini_nanofaas.bdd;
 
+import com.example.mini_nanofaas.FunctionRegistry;
+import com.example.mini_nanofaas.FunctionSpec;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -9,7 +11,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 
 public class WorkflowRegistrationSteps {
@@ -65,8 +69,13 @@ public class WorkflowRegistrationSteps {
 
     // registra almeno "fn-a" (es. chiamando il tuo endpoint esistente di registrazione funzioni
     // via MockMvc o il service/repository delle funzioni).
+    @Autowired private FunctionRegistry functionRegistry;
     @Given("a function catalog with registered functions")
     public void aFunctionCatalogWithRegisteredFunctions() throws Exception {
+        // basta vedere i file FunctionRegistry.java e FunctionSpec.java
+        FunctionSpec funzione = new FunctionSpec("fn-a", "inline-java", 1, 10);
+        boolean risultato = functionRegistry.registerOrSaveFunction(funzione);
+
 
     }
 
@@ -90,10 +99,145 @@ public class WorkflowRegistrationSteps {
         lastResult = mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
     }
 
-    // usa un metodo helper privato con uno switch (defect) che genera il JSON con lo specifico
-    // difetto degli 11 Examples e invia POST /v1/workflows.
+    // Questo è il test più importante. Con uno switch testiamo gli 11 esempi negativi
+    // Domanda: per ciascuno degli 11 casi, qual è il grafo minimo (meno posti/transizioni/archi possibili) che esibisce esattamente
+    // quel singolo difetto e nessun altro? Ad esempio, per node not on a path from i to o (diverso da isolated place),
+    // che differenza topologica c'è tra un nodo isolato e un nodo connesso ma che non sta su alcun cammino
+    // diretto i → o (es. un ramo morto / dead-end che parte da i ma non arriva a o)?
     @When("the developer registers a WF-Net with {string}")
-    public void theDeveloperRegistersAValidWFNet(String developerName) throws Exception {}
+    public void theDeveloperRegistersAValidWFNet(String defect) throws Exception {
+        // chiamiamo lo switch con il metodo buildDefectiveWorkflowJson che ritorna il json associato al defect
+        String json = buildDefectiveWorkflowJson(defect);
+        // inviamo la risposta con il json associato
+        lastResult = mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
+    }
+
+    private String buildDefectiveWorkflowJson(String defect) {
+        return switch (defect) {
+            case "no source place" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "start"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            case "multiple source places" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start1", "start2", "end"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start1", "to": "t1"},
+                {"from": "start2", "to": "t1"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            case "no sink place" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "end"},
+                {"from": "end", "to": "t1"}
+                  ]
+            }""";
+            case "multiple sink places" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["end1", "end2", "start"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "end1"},
+                {"from": "t1", "to": "end2"}
+                  ]
+            }""";
+            case "no transitions" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end"],
+                "transitions": [],
+                "arcs": []
+            }""";
+            case "unknown function in transition" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["end", "place1", "start"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"},
+                                {"id": "t2", "functionName": "fn-b"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from" : "t1", "to" : "place1"},
+                {"from": "place1", "to": "t2"},
+                {"from": "t2", "to": "end"}
+                  ]
+            }""";
+            case "isolated place" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end", "place1"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            case "isolated transition" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"},
+                                {"id": "t2", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            case "place-to-place arc" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end", "place1"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "place1"},
+                {"from": "place1", "to": "end"}
+                  ]
+            }""";
+            case "node not on a path from i to o" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["end", "start", "dead"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"},
+                                {"id": "t2", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "dead"},
+                {"from": "dead", "to": "t2"},
+                {"from": "t2", "to": "dead"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            case "transition-to-transition arc" -> """
+            {
+                "name": "wf-valid",
+                    "places": ["start", "end"],
+                "transitions": [{"id": "t1", "functionName": "fn-a"}],
+                "arcs": [
+                {"from": "start", "to": "t1"},
+                {"from": "t1", "to": "t1"},
+                {"from": "t1", "to": "end"}
+                  ]
+            }""";
+            default -> throw new IllegalArgumentException("Unknow defect: " + defect);
+        };
+    }
 
     // asserisce status 201
     @Then("the registration is successful")
@@ -104,11 +248,16 @@ public class WorkflowRegistrationSteps {
     // fa GET /v1/workflows/{name} e asserisce status 200
     @Then("the WF-Net is stored in the workflow catalog")
     public void theWFNetIsStoredInTheWorkflowCatalog() throws Exception {
-        //  2. Inviare una GET (nel @Then del catalogo):
-        //  Chiami mockMvc.perform(get("/v1/workflows/" + workflowName)).andReturn().
+        // andReturn() ritorna un oggetto McvResult
+        // Quindi devo anche usare getResponse().getStatus()
+        assertEquals(200, mockMvc.perform(get("/v1/workflows/wf-valid")).andReturn().getResponse().getStatus());
     }
 
     // asserisce status 400 e che il body della risposta contenga reason
     @Then("the registration is refused because {string}")
-    public void theRegistrationIsRefusedBecause(String developerName) throws Exception {}
+    public void theRegistrationIsRefusedBecause(String reason) throws Exception {
+        assertEquals(400, lastResult.getResponse().getStatus());
+        String body = lastResult.getResponse().getContentAsString();
+        assertTrue(body.contains(reason), "Expected body to contain: " + reason + " but was: " + body);
+    }
 }

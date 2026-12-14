@@ -18,4 +18,6 @@ public class WorkflowBddTest {
     è il punto di ingresso che dice a Gradle/IntelliJ "esegui il motore cucumber, cerca i file
     .feature nel classpath e collega il codice di glue nel package X.
      */
+
+    // ./gradlew test --tests "*WorkflowBddTest"
 }

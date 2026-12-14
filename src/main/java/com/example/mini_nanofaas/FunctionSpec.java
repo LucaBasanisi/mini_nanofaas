@@ -32,7 +32,7 @@ public class FunctionSpec {
     // Costruttore pieno
     public FunctionSpec(String name, String imageDigest, int replicas, int timeoutSeconds) {
         this.name = name;
-        this.imageDigest = imageDigest;
+        this.imageDigest = imageDigest;  // immagine Docker come alpine:latest oppure inline-java
         this.replicas = replicas;
         this.timeoutSeconds = timeoutSeconds;
     }
