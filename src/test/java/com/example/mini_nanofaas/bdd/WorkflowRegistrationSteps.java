@@ -65,7 +65,8 @@ public class WorkflowRegistrationSteps {
     // Però lo fa in memoria (senza aprire porte di rete)
     // mockMvc.perform(...)
     // Restituisce la risposta dentro un oggetto MvcResult.
-    private MvcResult lastResult;
+    @Autowired
+    private WorkflowTestContext context;
 
     // registra almeno "fn-a" (es. chiamando il tuo endpoint esistente di registrazione funzioni
     // via MockMvc o il service/repository delle funzioni).
@@ -96,7 +97,7 @@ public class WorkflowRegistrationSteps {
                   ]
                 }
                 """;
-        lastResult = mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
+        context.setLastResult(mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn());
     }
 
     // Questo è il test più importante. Con uno switch testiamo gli 11 esempi negativi
@@ -109,7 +110,7 @@ public class WorkflowRegistrationSteps {
         // chiamiamo lo switch con il metodo buildDefectiveWorkflowJson che ritorna il json associato al defect
         String json = buildDefectiveWorkflowJson(defect);
         // inviamo la risposta con il json associato
-        lastResult = mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn();
+        context.setLastResult(mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn());
     }
 
     private String buildDefectiveWorkflowJson(String defect) {
@@ -242,7 +243,7 @@ public class WorkflowRegistrationSteps {
     // asserisce status 201
     @Then("the registration is successful")
     public void theRegistrationIsSuccessful() throws Exception {
-        assertEquals(201, lastResult.getResponse().getStatus());
+        assertEquals(201, context.getLastResult().getResponse().getStatus());
     }
 
     // fa GET /v1/workflows/{name} e asserisce status 200
@@ -256,8 +257,8 @@ public class WorkflowRegistrationSteps {
     // asserisce status 400 e che il body della risposta contenga reason
     @Then("the registration is refused because {string}")
     public void theRegistrationIsRefusedBecause(String reason) throws Exception {
-        assertEquals(400, lastResult.getResponse().getStatus());
-        String body = lastResult.getResponse().getContentAsString();
+        assertEquals(400, context.getLastResult().getResponse().getStatus());
+        String body = context.getLastResult().getResponse().getContentAsString();
         assertTrue(body.contains(reason), "Expected body to contain: " + reason + " but was: " + body);
     }
 }

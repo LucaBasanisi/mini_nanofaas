@@ -21,9 +21,9 @@ Feature: Register a flow of functions with a valid semantic
   Rule: A structurally valid WF-Net that don't satisfy soundness properties
 
     Scenario Outline: Invalid WF-Net registration
-      When the developer register a WF-Net with <defect> problems
-      Then the registration is refused because <reason>
-      And the developer receives <counter example>
+      When the developer register a WF-Net with "<defect>" problems
+      Then the registration is refused because "<reason>"
+      And the developer receives "<counter example>"
 
       Examples:
         | defect              | reason                                                     | counter example                                                   |
