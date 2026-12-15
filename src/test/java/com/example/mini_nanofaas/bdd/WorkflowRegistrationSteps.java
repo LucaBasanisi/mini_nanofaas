@@ -17,13 +17,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 
 public class WorkflowRegistrationSteps {
-
-
-
-
-
-
-
     //  le Step Definitions non devono contenere logica di business né dettagli SQL/HTTP
     //  fungono da traduttore dal linguaggio di dominio Gherkin alle chiamate verso l'API
     //  (POST /v1/workflows via MockMvc).
@@ -35,28 +28,7 @@ public class WorkflowRegistrationSteps {
     // • When the developer registers a WF-Net with "<defect>"
     // • Then the registration is refused because "<reason>"
     // Così nelle Step Definitions posso usare la Cucumber Expression pulita {string} senza scrivere regex.
-    // Questa cosa avrei dovuto "capirla" prima e infatti ora mi tocca modificare anche il resto delle .feature
-
-
-
-    //  tra @Given, @When e @Then spesso serve condividere dei dati
-    //  Invece di creare una base class di test, si usa la composizione (per esempio
-    //  WorkflowTestContext annotato con @ScenarioScope o @Component resettato con @Before), garantendo
-    //  l'isolamento tra uno scenario e l'altro.
-
-
-    // Per modellare una WF-Net
-    //  • Richiesta POST /v1/workflows:
-    //      • name: nome del workflow (es. "sample-wf")
-    //      • places: lista di ID dei posti (es. ["start", "end"])
-    //      • transitions: lista di oggetti { "id": "t1", "functionName": "fn-a" } (collega ogni
-    //      transizione a una funzione registrata nel catalogo)
-    //      • arcs: lista di archi diretti { "from": "start", "to": "t1", "weight": 1 }
-    //  • Risposte attese:
-    //      • 201 Created se la WF-Net è valida (e GET /v1/workflows/{name} restituisce 200 OK).
-    //      • 400 Bad Request se è malformata o referenzia una funzione inesistente, con il testo della
-    //      reason nel body della risposta.
-
+    // Questa cosa avrei dovuto "capirla" prima e infatti ora mi tocca modificare anche il resto delle feature
 
 
     @Autowired
@@ -67,12 +39,16 @@ public class WorkflowRegistrationSteps {
     // Restituisce la risposta dentro un oggetto MvcResult.
     @Autowired
     private WorkflowTestContext context;
+    //  tra @Given, @When e @Then spesso serve condividere dei dati
+    //  Invece di creare una base class di test, si usa la composizione (per esempio
+    //  WorkflowTestContext annotato con @ScenarioScope o @Component resettato con @Before), garantendo
+    //  l'isolamento tra uno scenario e l'altro.
 
     // registra almeno "fn-a" (es. chiamando il tuo endpoint esistente di registrazione funzioni
     // via MockMvc o il service/repository delle funzioni).
     @Autowired private FunctionRegistry functionRegistry;
     @Given("a function catalog with registered functions")
-    public void aFunctionCatalogWithRegisteredFunctions() throws Exception {
+    public void aFunctionCatalogWithRegisteredFunctions() {
         // basta vedere i file FunctionRegistry.java e FunctionSpec.java
         FunctionSpec funzione = new FunctionSpec("fn-a", "inline-java", 1, 10);
         boolean risultato = functionRegistry.registerOrSaveFunction(funzione);
@@ -81,7 +57,7 @@ public class WorkflowRegistrationSteps {
     }
 
     @Given("a workflow catalog")
-    public void aWorkflowCatalog() throws Exception {}
+    public void aWorkflowCatalog() {}
 
     // fa POST /v1/workflows con il JSON di una WF-Net minima valida (start -> t1(fn-a) -> end).
     @When("the developer registers a valid WF-Net")
@@ -242,7 +218,7 @@ public class WorkflowRegistrationSteps {
 
     // asserisce status 201
     @Then("the registration is successful")
-    public void theRegistrationIsSuccessful() throws Exception {
+    public void theRegistrationIsSuccessful() {
         assertEquals(201, context.getLastResult().getResponse().getStatus());
     }
 
