@@ -8,7 +8,6 @@ import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,6 +72,9 @@ public class WorkflowRegistrationSteps {
                   ]
                 }
                 """;
+        // Salviamo il nome del workflow appena registrato nel context, così lo step
+        // "the WF-Net is stored in the workflow catalog" sa quale nome andare a cercare.
+        context.setLastWorkflowName("wf-valid");
         context.setLastResult(mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn());
     }
 
@@ -81,8 +83,10 @@ public class WorkflowRegistrationSteps {
     // quel singolo difetto e nessun altro? Ad esempio, per node not on a path from i to o (diverso da isolated place),
     // che differenza topologica c'è tra un nodo isolato e un nodo connesso ma che non sta su alcun cammino
     // diretto i → o (es. un ramo morto / dead-end che parte da i ma non arriva a o)?
+    // Rinominato da "theDeveloperRegistersAValidWFNet" a "theDeveloperRegistersADefectiveWFNet":
+    // prima aveva lo stesso nome del caso valido e creava confusione.
     @When("the developer registers a WF-Net with {string}")
-    public void theDeveloperRegistersAValidWFNet(String defect) throws Exception {
+    public void theDeveloperRegistersADefectiveWFNet(String defect) throws Exception {
         // chiamiamo lo switch con il metodo buildDefectiveWorkflowJson che ritorna il json associato al defect
         String json = buildDefectiveWorkflowJson(defect);
         // inviamo la risposta con il json associato
@@ -212,7 +216,7 @@ public class WorkflowRegistrationSteps {
                 {"from": "t1", "to": "end"}
                   ]
             }""";
-            default -> throw new IllegalArgumentException("Unknow defect: " + defect);
+            default -> throw new IllegalArgumentException("Unknown defect: " + defect);
         };
     }
 
@@ -225,9 +229,11 @@ public class WorkflowRegistrationSteps {
     // fa GET /v1/workflows/{name} e asserisce status 200
     @Then("the WF-Net is stored in the workflow catalog")
     public void theWFNetIsStoredInTheWorkflowCatalog() throws Exception {
-        // andReturn() ritorna un oggetto McvResult
-        // Quindi devo anche usare getResponse().getStatus()
-        assertEquals(200, mockMvc.perform(get("/v1/workflows/wf-valid")).andReturn().getResponse().getStatus());
+        // Prima qui c'era "/v1/workflows/wf-valid" scritto fisso, ma questo step viene usato
+        // anche da WorkflowSoundnessSteps che registra "wf-sound": usando il nome salvato
+        // nel context funziona per tutti gli scenari.
+        String wfName = context.getLastWorkflowName();
+        assertEquals(200, mockMvc.perform(get("/v1/workflows/" + wfName)).andReturn().getResponse().getStatus());
     }
 
     // asserisce status 400 e che il body della risposta contenga reason

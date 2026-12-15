@@ -102,8 +102,8 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
   - **Test puliti**: **FIRST** (*Fast, Isolated, Repeatable, Self-validating, Timely*), **Single Act Rule**, *assertions first, act later*, prevenzione dell'***Assertion Roulette*** (poche asserzioni coerenti con messaggi descrittivi se multiple), nomi dei metodi di unit test in stile BDD (`when...Then...`), **Mock** per dipendenze esterne, **Setup/Tear-down** puliti (`@BeforeEach`/`@AfterEach`, Cucumber `@Before`/`@After`), e **composizione (helper/DSL classes)** al posto di *base class* di test.
 
 ### Checklist Operativa
-- [ ] Configurare il runner JUnit Platform Suite e `@CucumberContextConfiguration` con Spring Boot (livello **Service / Domain** della Test Pyramid).
-- [ ] Implementare le Step Definitions come **Testing DSL** usando **Cucumber Expressions** (`{string}`, `{int}`, `{word}`) e verificare lo stato **Rosso** iniziale degli scenari (ciclo esterno BDD).
+- [x] Configurare il runner JUnit Platform Suite e `@CucumberContextConfiguration` con Spring Boot (livello **Service / Domain** della Test Pyramid).
+- [x] Implementare le Step Definitions come **Testing DSL** usando **Cucumber Expressions** (`{string}`, `{int}`, `{word}`) e verificare lo stato **Rosso** iniziale degli scenari (ciclo esterno BDD).
 - [ ] Applicare il **Double Loop (BDD Outside, TDD Inside)** per costruire progressivamente:
   1. **Functional Core puro — Passo 5.1 (Modello WF-Net)**: `Place`, `Transition` (associata a `FunctionSpec`), `Arc` (con pesi), `Marking` (stato token e payload), validazione strutturale WF-Net (unico $i$, unico $o$, connettività $i \to o$).
   2. **Functional Core puro — Passo 5.2 (Verifica Statica di Soundness come CTL Model Checking)**: costruzione della `KripkeStructure` (grafo delle marcature + controllo unboundedness di Karp-Miller), operatori CTL puri (`satEF` via backward BFS e `satAG` con generazione di **controesempi**) e `SoundnessVerifier` dichiarativo per *Option to Complete* ($\mathbf{AG\ EF}[o]$), *Proper Completion* ($\mathbf{AG}\neg\text{orphans}$) e assenza di transizioni morte ($\mathbf{EF}\ \text{enabled}(t)$).

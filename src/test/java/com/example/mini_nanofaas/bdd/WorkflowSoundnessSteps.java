@@ -2,13 +2,11 @@ package com.example.mini_nanofaas.bdd;
 
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import net.bytebuddy.agent.utility.nullability.NeverNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WorkflowSoundnessSteps {
@@ -35,10 +33,15 @@ public class WorkflowSoundnessSteps {
                   ]
                 }
                 """;
+        // Salviamo "wf-sound" nel context: così lo step "is stored in the workflow catalog"
+        // (scritto in WorkflowRegistrationSteps) andrà a cercare "wf-sound" e non "wf-valid".
+        context.setLastWorkflowName("wf-sound");
         context.setLastResult(mockMvc.perform(post("/v1/workflows").contentType(MediaType.APPLICATION_JSON).content(json)).andReturn());
     }
 
-    @When("the developer register a WF-NET with {string} problems")
+    // Corretto "WF-NET" -> "WF-Net" per farlo combaciare esattamente con workflow_soundness.feature
+    // (Cucumber distingue maiuscole e minuscole, quindi prima questo step non veniva riconosciuto).
+    @When("the developer register a WF-Net with {string} problems")
     public void devRegisterWithProblem(String problem) throws Exception {
         String json = buildUnsoundWorkflowJson(problem);
         // inviamo la risposta con il json associato
@@ -199,7 +202,7 @@ public class WorkflowSoundnessSteps {
                   ]
                 }
                 """;
-            default -> throw new IllegalArgumentException("Unknow problem: " + problem);
+            default -> throw new IllegalArgumentException("Unknown problem: " + problem);
         };
     }
 
