@@ -77,43 +77,88 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 
 ---
 
-## Fase 4: Step Definitions, Runner & Double Loop (BDD Outside, TDD Inside)
+## Fase 4: Runner BDD, Step Definitions & Stato Rosso iniziale
 
 > **Regola per l'assistente:** NON scrivere codice al posto dell'utente. In ogni fase:
 > - Fai prima una breve introduzione teorica che spieghi le scelte tecniche
 > - Usa un approccio maieutico e di ragionamento (anche complesso e accademico): NON fornire direttamente i risultati o le soluzioni pronte, ma stimola l'utente con domande e ragionamenti guidati che lo portino autonomamente alla soluzione.
 > - Guida poi l'utente passo passo spiegando cosa fare e dove farlo in IntelliJ IDEA, lasciando che sia l'utente a scrivere e testare il codice.
 
-### Teoria, Algoritmi & Principi Architetturali
-- **The Double Loop (*BDD Outside, TDD Inside*)**: il ciclo esterno è guidato da uno scenario Gherkin rosso (**BDD**, *black-box*, ore/giorni); per portarlo al verde si eseguono micro-cicli interni di unit test (**TDD**, *white-box*, *Red → Green → Refactor*, minuti) applicando le **3 leggi del TDD** e *"First make it work, then make it right, then make it fast"*.
-- **Functional Core, Imperative Shell & PINCH**: isolare la logica pura dagli effetti collaterali. Modello WF-Net (`Marking`, regole di firing) e `SoundnessVerifier` formano un **Functional Core puro** (funzioni **PINCH**: *Pure, Insulated, Nameable, Contextual, Homogeneous*); controller REST, persistenza e `WorkflowExecutionEngine` sono l'**Imperative Shell**.
-- **Algoritmo di Soundness — Struttura di Kripke, CTL Model Checking & Karp-Miller (Passo 5.2)**:
-  - I rami paralleli (`AND-Split`) causano *State Space Explosion* ($\ge 2^k$).
-  - I cicli che generano token senza consumarli rendono lo spazio degli stati infinito (*Unboundedness*). Si rilevano tramite il **Coverability Tree di Karp-Miller**: se lungo un cammino dallo stato iniziale si raggiunge una marcatura $M'$ strettamente maggiore di una marcatura antenata $M$ ($M' \ge M$ ovunque e $M'(p) > M(p)$ in almeno un posto), quel posto cresce all'infinito ($\omega$) e la rete è **non sound**.
-  - **Separazione in 2 strati puri (Model Checking CTL)**:
-    1. **Costruzione della Struttura di Kripke** $K = (S, S_0, R, L)$ dal grafo delle marcature (stati = marcature raggiungibili, archi $R$ e inversi $R^{-1}$ = firing, interrompendo subito in caso di unboundedness Karp-Miller).
-    2. **Operatori CTL puri di *labeling* / punto fisso**: `satEF` (singola BFS all'indietro su $R^{-1}$, costo $O(|S| + |R|)$) e `satAG` (verifica su tutti gli stati raggiungibili con estrazione del cammino minimo da $s_0$ come **controesempio**). La Soundness si esprime dichiarativamente come $\mathbf{AG}(\neg\text{orphans})$, $\mathbf{AG\ EF}(M=[o])$ e $\forall t,\ s_0 \models \mathbf{EF}\ \text{enabled}(t)$.
-- **Concorrenza nel Motore — Reti di Petri (*True Concurrency*) vs CCS/CSP (*Rendezvous & Scelta*) (Passo 5.3)**:
-  - **Rendezvous e Backpressure**: in **CCS** (Robin Milner) due azioni complementari ($a, \bar{a}$) si sincronizzano in $\tau$; in **CSP** (Tony Hoare) il rendezvous è un evento condiviso sincrono. In codice reale si traduce nei canali unbuffered di Go (`make(chan T)`) e in **`SynchronousQueue`** (capacità zero) in Java: il mittente sa che il worker ha preso in carico il lavoro solo al termine del rendezvous, imponendo *backpressure* naturale.
-  - **Scelta Esterna (`select`) vs Timeout**: il `select` di Go tra `jobs <- job` e `<-ctx.Done()` realizza la scelta esterna CSP ($P \Box Q$) in modo atomico; in Java, `offer(job, timeout)` impone solo un limite temporale locale.
-  - **Simulare `select` sulla JVM**: coordinare `SynchronousQueue.put()` e `Thread.interrupt()` (o `StructuredTaskScope`) su Virtual Threads richiede di gestire la *race condition* in cui un worker chiama `take()` nello stesso istante in cui arriva il segnale di cancellazione.
-- **Clean Code & Clean Tests (Refactoring)**:
-  - **Design & Igiene OO**: 4 regole del *Simple Design* di Kent Beck, **SOLID**, **CQS** (*Command–Query Separation*), **Tell, Don't Ask (TDA)**, **Law of Demeter (LoD)**, **DRY** (*Rule of Three*) e **Stepdown Rule** (*newspaper metaphor*).
-  - **Test puliti**: **FIRST** (*Fast, Isolated, Repeatable, Self-validating, Timely*), **Single Act Rule**, *assertions first, act later*, prevenzione dell'***Assertion Roulette*** (poche asserzioni coerenti con messaggi descrittivi se multiple), nomi dei metodi di unit test in stile BDD (`when...Then...`), **Mock** per dipendenze esterne, **Setup/Tear-down** puliti (`@BeforeEach`/`@AfterEach`, Cucumber `@Before`/`@After`), e **composizione (helper/DSL classes)** al posto di *base class* di test.
+### Scelte Tecniche & Testing DSL
+- **Test Pyramid & Composizione**: il runner Cucumber + Spring Boot gira al livello **Service / Domain** (via `MockMvc` in memoria). Lo stato condiviso tra `@Given`/`@When`/`@Then` passa per composizione (`WorkflowTestContext` in `@ScenarioScope`), mai per ereditarietà (*base class*).
+- **Testing DSL pulito**: le Step Definitions traducono il linguaggio di dominio Gherkin in chiamate API usando **Cucumber Expressions** (`{string}`, `{int}`, `{word}`), senza contenere logica di business.
 
 ### Checklist Operativa
-- [x] Configurare il runner JUnit Platform Suite e `@CucumberContextConfiguration` con Spring Boot (livello **Service / Domain** della Test Pyramid).
-- [x] Implementare le Step Definitions come **Testing DSL** usando **Cucumber Expressions** (`{string}`, `{int}`, `{word}`) e verificare lo stato **Rosso** iniziale degli scenari (ciclo esterno BDD).
-- [ ] Applicare il **Double Loop (BDD Outside, TDD Inside)** per costruire progressivamente:
-  1. **Functional Core puro — Passo 5.1 (Modello WF-Net)**: `Place`, `Transition` (associata a `FunctionSpec`), `Arc` (con pesi), `Marking` (stato token e payload), validazione strutturale WF-Net (unico $i$, unico $o$, connettività $i \to o$).
-  2. **Functional Core puro — Passo 5.2 (Verifica Statica di Soundness come CTL Model Checking)**: costruzione della `KripkeStructure` (grafo delle marcature + controllo unboundedness di Karp-Miller), operatori CTL puri (`satEF` via backward BFS e `satAG` con generazione di **controesempi**) e `SoundnessVerifier` dichiarativo per *Option to Complete* ($\mathbf{AG\ EF}[o]$), *Proper Completion* ($\mathbf{AG}\neg\text{orphans}$) e assenza di transizioni morte ($\mathbf{EF}\ \text{enabled}(t)$).
-  3. **Imperative Shell — Passo 5.1 & 5.3 (REST & Motore Concorrente CSP)**: endpoint `POST /v1/workflows` con persistenza nel catalogo e `WorkflowExecutionEngine` con ID istanza, ciclo di firing, pattern Sequence/AND/XOR, **Virtual Threads (Java 21+/25) + `SynchronousQueue`** (rendezvous/backpressure), `offer(timeout)` e cancellazione cooperativa indipendente / *fail-fast* su AND-Join.
-- [ ] Applicare le best practice TDD in tutti gli unit test (package speculari `*Test`, nomi `when...Then...`, *assertions first*, niente *Assertion Roulette*, Mock, Setup/Tear-down, composizione al posto di *base class*).
-- [ ] Eseguire **Refactoring Clean Code** ad ogni ciclo verde: verificare **PINCH**, **SOLID**, **CQS**, **TDA**, **LoD**, **Stepdown Rule** e proprietà **FIRST** (sincronizzazioni deterministiche nei test concorrenti, zero `Thread.sleep` fragili).
+- [x] Configurare il runner JUnit Platform Suite (`WorkflowBddTest`) e `@CucumberContextConfiguration` con Spring Boot.
+- [x] Implementare le Step Definitions per tutte e 3 le feature (`WorkflowRegistrationSteps`, `WorkflowSoundnessSteps`, `WorkflowExecutionSteps`) + `WorkflowTestContext`.
+- [x] Verificare lo stato **Rosso** puro iniziale su tutta la suite (0 step non definiti, tutti gli scenari falliscono in attesa dell'implementazione).
 
 ---
 
-## Fase 5: Esecuzione della suite BDD/TDD, Coverage e analisi dei risultati
+## Fase 5: Feature #1 (Passo 5.1) — Modello WF-Net, Validazione Strutturale & Registrazione REST
+
+> **Regola per l'assistente:** NON scrivere codice al posto dell'utente. In ogni fase:
+> - Fai prima una breve introduzione teorica che spieghi le scelte tecniche
+> - Usa un approccio maieutico e di ragionamento (anche complesso e accademico): NON fornire direttamente i risultati o le soluzioni pronte, ma stimola l'utente con domande e ragionamenti guidati che lo portino autonomamente alla soluzione.
+> - Guida poi l'utente passo passo spiegando cosa fare e dove farlo in IntelliJ IDEA, lasciando che sia l'utente a scrivere e testare il codice.
+
+### Teoria & Principi Architetturali
+- **The Double Loop (*BDD Outside, TDD Inside*)**: il ciclo esterno è guidato dagli scenari Gherkin rossi (**BDD**, *black-box*); per portarli al verde si eseguono micro-cicli interni di unit test (**TDD**, *white-box*, *Red → Green → Refactor*) applicando le **3 leggi del TDD** e *"First make it work, then make it right, then make it fast"*.
+- **Functional Core, Imperative Shell & PINCH**: isolare la logica pura dagli effetti collaterali. Il modello WF-Net e il validatore strutturale formano un **Functional Core puro** (funzioni **PINCH**: *Pure, Insulated, Nameable, Contextual, Homogeneous*); controller REST e catalogo persistente sono l'**Imperative Shell**.
+- **Clean Tests**: **FIRST** (*Fast, Isolated, Repeatable, Self-validating, Timely*), **Single Act Rule**, *assertions first, act later*, prevenzione dell'***Assertion Roulette***, package speculari `*Test`, nomi in stile BDD (`when...Then...`), **Mock** per dipendenze esterne, **Setup/Tear-down** puliti (`@BeforeEach`/`@AfterEach`, Cucumber `@Before`/`@After`).
+
+### Checklist Operativa
+- [ ] **Functional Core puro (TDD):** progettare e testare il modello WF-Net (`Place`, `Transition` associata a `FunctionSpec`, `Arc`, `WorkflowDefinition`).
+- [ ] **Validazione strutturale WF-Net (TDD):** implementare e testare tutte le regole di van der Aalst (unico source $i$, unico sink $o$, grafo bipartito, assenza di nodi isolati, ogni nodo su un cammino diretto $i \to o$, transizioni associate a funzioni esistenti).
+- [ ] **Imperative Shell (REST & Catalogo):** implementare `WorkflowRegistry` ed endpoint `POST /v1/workflows` e `GET /v1/workflows/{name}` (con `@Before` di pulizia tra gli scenari per l'isolamento *FIRST*).
+- [ ] **Refactoring Clean Code & Verde Feature #1:** verificare **PINCH**, **SOLID**, **CQS**, **TDA**, **LoD** e portare al **Verde** tutti i 12 scenari di `workflow_registration.feature`.
+
+---
+
+## Fase 6: Feature #2 (Passo 5.2) — Verifica Statica di Soundness (Kripke, Karp-Miller & CTL)
+
+> **Regola per l'assistente:** NON scrivere codice al posto dell'utente. In ogni fase:
+> - Fai prima una breve introduzione teorica che spieghi le scelte tecniche
+> - Usa un approccio maieutico e di ragionamento (anche complesso e accademico): NON fornire direttamente i risultati o le soluzioni pronte, ma stimola l'utente con domande e ragionamenti guidati che lo portino autonomamente alla soluzione.
+> - Guida poi l'utente passo passo spiegando cosa fare e dove farlo in IntelliJ IDEA, lasciando che sia l'utente a scrivere e testare il codice.
+
+### Teoria & Algoritmi (Functional Core puro)
+- **State Space Explosion & Unboundedness (Karp-Miller)**: i rami paralleli (`AND-Split`) causano *State Space Explosion* ($\ge 2^k$), mentre i cicli che generano token senza consumarli rendono lo spazio degli stati infinito (*Unboundedness*). Si rilevano tramite il **Coverability Tree di Karp-Miller**: se lungo un cammino dallo stato iniziale si raggiunge una marcatura $M'$ strettamente maggiore di una marcatura antenata $M$ ($M' \ge M$ ovunque e $M'(p) > M(p)$ in almeno un posto), quel posto cresce all'infinito ($\omega$) e la rete è **non sound**.
+- **Separazione in 2 strati puri (Model Checking CTL)**:
+  1. **Costruzione della Struttura di Kripke** $K = (S, S_0, R, L)$ dal grafo delle marcature (stati = marcature raggiungibili, archi $R$ e inversi $R^{-1}$ = firing, interrompendo subito in caso di unboundedness Karp-Miller).
+  2. **Operatori CTL puri di *labeling* / punto fisso**: `satEF` (singola BFS all'indietro su $R^{-1}$, costo $O(|S| + |R|)$) e `satAG` (verifica su tutti gli stati raggiungibili con estrazione del cammino minimo da $s_0$ come **controesempio**). La Soundness si esprime dichiarativamente come $\mathbf{AG}(\neg\text{orphans})$, $\mathbf{AG\ EF}(M=[o])$ e $\forall t,\ s_0 \models \mathbf{EF}\ \text{enabled}(t)$.
+
+### Checklist Operativa
+- [ ] **Semantica dinamica pura (TDD):** implementare `Marking` (immutabile) e regole di abilitazione/firing delle transizioni.
+- [ ] **Struttura di Kripke & Karp-Miller (TDD):** costruire `KripkeStructure` (stati raggiungibili, $R$, $R^{-1}$) con rilevamento immediato di *unboundedness* ($\omega$) e traccia di controesempio.
+- [ ] **Operatori CTL & `SoundnessVerifier` (TDD):** implementare `satEF` (backward BFS) e `satAG` (con estrazione del controesempio minimo) e verificare dichiarativamente *Option to Complete* ($\mathbf{AG\ EF}[o]$ — deadlock/livelock), *Proper Completion* ($\mathbf{AG}\neg\text{orphans}$ — multiple completion) e assenza di transizioni morte ($\mathbf{EF}\ \text{enabled}(t)$).
+- [ ] **Integrazione al Deploy & Verde Feature #2:** collegare `SoundnessVerifier` a `POST /v1/workflows`, fare refactoring Clean Code e portare al **Verde** tutti gli scenari di `workflow_soundness.feature`.
+
+---
+
+## Fase 7: Feature #3 (Passo 5.3) — Motore di Esecuzione, Rendezvous CSP & Cancellazione
+
+> **Regola per l'assistente:** NON scrivere codice al posto dell'utente. In ogni fase:
+> - Fai prima una breve introduzione teorica che spieghi le scelte tecniche
+> - Usa un approccio maieutico e di ragionamento (anche complesso e accademico): NON fornire direttamente i risultati o le soluzioni pronte, ma stimola l'utente con domande e ragionamenti guidati che lo portino autonomamente alla soluzione.
+> - Guida poi l'utente passo passo spiegando cosa fare e dove farlo in IntelliJ IDEA, lasciando che sia l'utente a scrivere e testare il codice.
+
+### Teoria & Concorrenza (Imperative Shell)
+- **Reti di Petri (*True Concurrency*) vs CCS/CSP (*Rendezvous & Scelta*)**:
+  - **Rendezvous e Backpressure**: in **CCS** (Robin Milner) due azioni complementari ($a, \bar{a}$) si sincronizzano in $\tau$; in **CSP** (Tony Hoare) il rendezvous è un evento condiviso sincrono. In codice reale si traduce nei canali unbuffered di Go (`make(chan T)`) e in **`SynchronousQueue`** (capacità zero) in Java: il mittente sa che il worker ha preso in carico il lavoro solo al termine del rendezvous, imponendo *backpressure* naturale.
+  - **Scelta Esterna (`select`) vs Timeout**: il `select` di Go tra `jobs <- job` e `<-ctx.Done()` realizza la scelta esterna CSP ($P \Box Q$) in modo atomico; in Java, `offer(job, timeout)` impone solo un limite temporale locale.
+  - **Simulare `select` sulla JVM**: coordinare `SynchronousQueue.put()` e `Thread.interrupt()` (o `StructuredTaskScope`) su Virtual Threads richiede di gestire la *race condition* in cui un worker chiama `take()` nello stesso istante in cui arriva il segnale di cancellazione.
+- **Clean Code & Refactoring finale**: 4 regole del *Simple Design* di Kent Beck, **SOLID**, **CQS**, **TDA**, **LoD**, **DRY** (*Rule of Three*), **Stepdown Rule** (*newspaper metaphor*) e proprietà **FIRST** (sincronizzazioni deterministiche nei test concorrenti, zero `Thread.sleep` fragili).
+
+### Checklist Operativa
+- [ ] **Motore base & Pattern (TDD):** implementare `WorkflowExecutionEngine` con ID istanza, ciclo di firing e pattern **Sequence**, **AND-Split / AND-Join** (barriera di sincronizzazione) e **XOR-Split / XOR-Join** (scelta sul payload JSON).
+- [ ] **Rendezvous & Backpressure (TDD):** integrare **Virtual Threads (Java 21+/25) + `SynchronousQueue`** per il dispatch verso i worker con backpressure reale.
+- [ ] **Timeout, Cancellazione & Fail-Fast (TDD):** implementare timeout di handoff (`offer(timeout)`), timeout di esecuzione, cancellazione cooperativa indipendente (`DELETE /v1/executions/{id}`) e *fail-fast* su AND-Join (zero token orfani e zero job fantasma).
+- [ ] **Refactoring Clean Code & Verde Feature #3:** refactoring complessivo (incluse Step Definitions / Testing DSL se utile), verifica test concorrenti deterministici (*FIRST*) e tutti gli scenari di `workflow_execution.feature` al **Verde**.
+
+---
+
+## Fase 8: Esecuzione della suite BDD/TDD, Coverage e analisi dei risultati
 
 > **Regola per l'assistente:** NON scrivere codice al posto dell'utente. In ogni fase:
 > - Fai prima una breve introduzione teorica che spieghi le scelte tecniche
@@ -128,7 +173,7 @@ Questo documento guida passo passo il completamento dell'**Assignment 3 (BDD)** 
 
 ---
 
-## Fase 6: Stesura del Report finale e verifica della consegna
+## Fase 9: Stesura del Report finale e verifica della consegna
 
 ### Checklist Operativa
 - [ ] Redigere il report finale con tutti i punti richiesti da `BDD.pdf`:

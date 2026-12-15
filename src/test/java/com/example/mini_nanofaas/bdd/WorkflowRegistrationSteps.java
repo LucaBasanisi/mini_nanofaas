@@ -79,12 +79,6 @@ public class WorkflowRegistrationSteps {
     }
 
     // Questo è il test più importante. Con uno switch testiamo gli 11 esempi negativi
-    // Domanda: per ciascuno degli 11 casi, qual è il grafo minimo (meno posti/transizioni/archi possibili) che esibisce esattamente
-    // quel singolo difetto e nessun altro? Ad esempio, per node not on a path from i to o (diverso da isolated place),
-    // che differenza topologica c'è tra un nodo isolato e un nodo connesso ma che non sta su alcun cammino
-    // diretto i → o (es. un ramo morto / dead-end che parte da i ma non arriva a o)?
-    // Rinominato da "theDeveloperRegistersAValidWFNet" a "theDeveloperRegistersADefectiveWFNet":
-    // prima aveva lo stesso nome del caso valido e creava confusione.
     @When("the developer registers a WF-Net with {string}")
     public void theDeveloperRegistersADefectiveWFNet(String defect) throws Exception {
         // chiamiamo lo switch con il metodo buildDefectiveWorkflowJson che ritorna il json associato al defect
